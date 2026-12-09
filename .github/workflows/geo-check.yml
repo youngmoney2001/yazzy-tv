@@ -32,6 +32,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Retirer le déclencheur .geo-run
+        run: |
+          rm -f .geo-run
+          git config user.name "Yazzy TV Bot"
+          git config user.email "bot@yazzy.tv"
+          git rm --cached -q .geo-run 2>/dev/null || true
+          git commit -qm "Retrait du déclencheur de mesure" 2>/dev/null || true
+          git push 2>/dev/null || true
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -43,6 +52,12 @@ jobs:
 
       - name: Commit du résultat
         run: |
+          # Aucun résultat (proxys indisponibles) n'est PAS une erreur : le site
+          # sait vivre sans geo.json, et une mesure ratée ne doit rien casser.
+          if [ ! -f geo.json ]; then
+            echo "Aucune mesure produite (proxys indisponibles) : rien à publier."
+            exit 0
+          fi
           git config user.name "Yazzy TV Bot"
           git config user.email "bot@yazzy.tv"
           git add geo.json
