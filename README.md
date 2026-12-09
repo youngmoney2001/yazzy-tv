@@ -76,22 +76,21 @@ réécriture des playlists) — comme en local.
   Premier League…), films, programmes kids et infos, classés par catégorie avec des
   onglets (Tout / Sport / Films / Kids / Infos), visibles dès l'entrée du site
 - **Matchs à la une — Affiches** : affiches « TeamA vs TeamB » avec logos, compétition
-  et badge En direct/À …, issues du guide AGENCE-BUZZLE (713 matchs, incl. Ligue des
-  Champions et PSG vs Aston Villa sur Canal+)
-- **Bibliothèque « tout 100 % gratuit »** : films, séries, **animés**, **mangas**,
-  **podcasts** et **musique**, avec **onglets** et **moteur de recherche unifié** sur
-  toute la bibliothèque. Sources **100 % gratuites** (pas d'abonnement API payant) :
+  et badge En direct/À …, uniquement pour les matchs **réellement diffusés sur une
+  chaîne gratuite** du catalogue (les affiches réservées au payant ne sont pas affichées)
+- **Bibliothèque « tout 100 % gratuit »** : films, séries, **podcasts** et **musique**,
+  avec **onglets** et **moteur de recherche unifié** sur toute la bibliothèque.
+  **Chaque entrée est jouable** : aucune fiche sans flux. Sources **100 % gratuites** :
   - **Internet Archive** → films, séries, musique (domaine public, **jouables**)
   - **Wikimedia Commons** → films, courts-métrages (domaine public, **jouables**)
-  - **AniList + Jikan + Kitsu** → animés & mangas (**3 bases gratuites**, recoupées
-    et dédupliquées par titre, données libres sans clé)
+  - **PeerTube** → vidéos libres (**jouables**)
   - **iTunes Search API** → podcasts (RSS gratuits, **jouables**)
 - **Session de streaming Firebase** : créez une session de visionnage, partagez le code,
   regardez un film/un podcast en même temps avec présence en temps réel (Firebase
   Firestore). Sans Firebase, mode local (navigateur uniquement)
-- **Matchs 100 % gratuits** : affiches de matchs issues de **AGENCE-BUZZLE** (713 matchs,
-  Ligue des Champions, PSG vs Aston Villa sur Canal+) et **TheSportsDB** (toutes ligues,
-  scores, logos — API gratuite)
+- **Matchs 100 % gratuits** : affiches de matchs issues de **AGENCE-BUZZLE**, filtrées
+  pour ne garder que celles qu'une chaîne gratuite du catalogue diffuse (les matchs
+  uniquement sur Canal+/beIN/RMC — donc non regardables — sont retirés)
 - **Guide des programmes (EPG)** : guides multiples (broadcastatlas + epg.kanya.io +
   AGENCE-BUZZLE) couvrant 750+ chaînes, affichage du programme en cours sur chaque carte
   et panneau complet dans le lecteur
@@ -114,19 +113,26 @@ Les chaînes, les liens, les guides et les films évoluent chaque jour. Pour met
 python3 build_data.py      # chaînes + guides + matchs (data.json, epg.json, hot.json, matchs.json)
 python3 build_movies.py    # films 100 % gratuits (movies.json)
 python3 build_commons.py   # films/courts 100 % gratuits (commons.json, Wikimedia Commons)
-python3 build_content.py   # bibliothèque complète : films, séries, animés, mangas, podcasts, musique + matchs (content.json)
+python3 build_content.py   # bibliothèque jouable : films, séries, podcasts, musique (content.json)
+python3 clean_unplayable.py  # filet de sécurité : purge tout contenu sans flux de lecture
 ```
 
 - `build_data.py` régénère `data.json`, `epg.json`, `hot.json` et `matchs.json`.
 - `build_movies.py` récupère les longs-métrages **domaine public** d'Internet Archive
   (collections + genres + décennies).
 - `build_commons.py` récupère les films/courts-métrages **domaine public** de **Wikimedia Commons** (2e dépôt).
-- `build_content.py` assemble la bibliothèque complète **100 % gratuite** :
+- `build_content.py` assemble la bibliothèque **100 % jouable** :
   - **Internet Archive** → films, séries, musique (jouables)
   - **Wikimedia Commons** → films, courts-métrages (jouables)
-  - **AniList + Jikan + Kitsu** → animés, mangas (3 bases gratuites, recoupées)
+  - **PeerTube** → vidéos libres (jouables)
   - **iTunes Search API** → podcasts (RSS gratuits, jouables)
-  - **TheSportsDB** → matchs toutes ligues (API gratuite, clé publique)
+- `clean_unplayable.py` supprime des JSON publiés tout ce qui n'a pas de flux :
+  animés/mangas (métadonnées AniList sans épisode), matchs sans diffuseur gratuit,
+  entrées sans `url`. Le site n'affiche donc **que du contenu qui se lance**.
+
+> **Règle du projet** : rien n'est publié s'il ne peut pas être lu. Animés et mangas
+> ont été retirés : AniList/Jikan/Kitsu ne fournissent aucune URL de lecture, ces
+> onglets ne menaient qu'à des fiches mortes.
 
 ## 🌐 Publier le portail gratuitement
 

@@ -359,6 +359,11 @@ def main():
         ucl = 0 if "champions" in comp else 1
         return (ucl, 0 if e["sport"] == "football" else 1, e["start"] or 0)
     ag_events.sort(key=ev_prio)
+    # On ne publie que les matchs réellement regardables gratuitement : au moins
+    # une chaîne du catalogue les diffuse. Les affiches « payant » (Canal+, beIN…
+    # absentes de data.json) ne sont plus affichées.
+    ag_events = [e for e in ag_events
+                 if e["playable"] and any(c["playable"] for c in e["channels"])]
     with open("matchs.json", "w", encoding="utf-8") as f:
         json.dump({"events": ag_events,
                    "updated": int(datetime.now(timezone.utc).timestamp())},

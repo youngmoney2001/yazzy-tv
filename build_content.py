@@ -64,6 +64,8 @@ def load_films():
         with open("movies.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
+            if not m.get("videoUrl"):
+                continue  # pas de flux → jamais affiché
             out.append({
                 "id": m["id"],
                 "title": m["title"],
@@ -581,26 +583,33 @@ def main():
     content = {}
     content["films"] = load_films()
     content["series"] = build_series()
-    content["anime"], content["manga"] = build_anime_manga()
     content["podcasts"] = build_podcasts()
     content["musique"] = build_music()
-    content["matchs_sportsdb"] = build_matches_sportsdb()
+    # Animés / mangas (AniList/Jikan/Kitsu) et matchs TheSportsDB sont RETIRÉS :
+    # ces sources ne fournissent aucune URL de lecture (métadonnées seules),
+    # donc des fiches mortes. Tout ce qui est publié doit être jouable.
+    build_anime_manga = None  # noqa: F841 (conservé pour référence, plus utilisé)
+    build_matches_sportsdb = None  # noqa: F841
+
+    # Filet de sécurité : aucune entrée sans URL de lecture
+    for key in ("films", "series", "podcasts", "musique"):
+        content[key] = [m for m in content[key] if m.get("url")]
 
     total = sum(len(content[k]) for k in
-                ["films", "series", "anime", "manga", "podcasts", "musique"])
+                ["films", "series", "podcasts", "musique"])
     content["generated"] = {
         "updated": time.strftime("%Y-%m-%d %H:%M"),
         "sources": ["Internet Archive", "Wikimedia Commons", "PeerTube",
-                    "AniList", "Jikan", "Kitsu",
-                    "iTunes Search API", "TheSportsDB"],
+                    "iTunes Search API"],
         "total_items": total,
-        "note": "Toutes les sources sont GRATUITES (sans abonnement API payant). "
-                "Seuls les contenus reels sont affiches comme jouables.",
+        "note": "Uniquement du contenu JOUABLE dans le navigateur : chaque entrée a une "
+                "URL de lecture. Animés/mangas (métadonnées sans flux) et matchs sans "
+                "diffuseur gratuit ne sont pas publiés.",
     }
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(content, f, ensure_ascii=False, indent=2)
     print("\n=== Bibliotheque 100 % gratuite ===")
-    for k in ["films", "series", "anime", "manga", "podcasts", "musique", "matchs_sportsdb"]:
+    for k in ["films", "series", "podcasts", "musique"]:
         print(f"  {k} : {len(content[k])}")
     print(f"  TOTAL contenus : {total}")
     print(f"  Ecrit dans {OUT}")
