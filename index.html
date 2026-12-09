@@ -3132,20 +3132,33 @@ initLibrary();
 initFirebase();
 refreshProxyStatus();
 
-/* ---------- Répertoire sportif officiel ---------- */
-fetch("sports_sources.json")
-  .then(r => { if (!r.ok) throw new Error("Répertoire sportif indisponible"); return r.json(); })
-  .then(data => {
+/* ---------- Répertoire football gratuit + état réel des sources ---------- */
+Promise.all([
+  fetch("sports_sources.json").then(r => { if (!r.ok) throw new Error("Répertoire sportif indisponible"); return r.json(); }),
+  fetch("sports_health.json").then(r => r.ok ? r.json() : null).catch(() => null)
+])
+  .then(([data, health]) => {
     const grid = document.getElementById("sportsSourcesGrid");
     if (!grid) return;
+    const states = new Map((health?.sources || []).map(x => [x.id, x]));
     const entries = (data.free || []).filter(x => x.name && /^https:\/\//.test(x.url || ""));
-    grid.innerHTML = entries.map(x => `
+    grid.innerHTML = entries.map(x => {
+      const state = states.get(x.id);
+      const siteState = state?.site?.status === "reachable"
+        ? "Site officiel joignable"
+        : state?.site?.status === "unavailable" ? "Site actuellement indisponible" : "Disponibilité non mesurée";
+      const playbackState = state?.playback?.status === "playable_candidate"
+        ? "Flux HLS/MP4 détecté — à confirmer dans le lecteur"
+        : "Aucun flux direct autorisé configuré";
+      return `
       <article class="match-card" style="cursor:default">
         <div class="match-comp">${escapeHtml(x.name)}</div>
         <p style="color:var(--gray);line-height:1.5">${escapeHtml(x.description || "")}</p>
         <p style="font-size:12px;color:var(--gray)">${escapeHtml(x.availability || "")}</p>
+        <p style="font-size:12px;color:var(--gray)">${escapeHtml(siteState)} · ${escapeHtml(playbackState)}</p>
         <a class="btn btn-primary" href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">Ouvrir le site officiel ↗</a>
-      </article>`).join("");
+      </article>`;
+    }).join("");
   })
   .catch(err => console.warn("Sports officiels :", err));
 
