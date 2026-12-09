@@ -14,3 +14,7 @@ __pycache__/
 # Données optionales (le catalogue est reconstruit via les scripts *.py)
 # Pour un dépôt léger, on peut exclure les gros JSON — mais ils sont
 # le catalogue final. À conserver si vous voulez un dépôt auto-hébergeable.
+
+# Cache des playlists FAST (téléchargées par build_fast.py)
+.fast_cache/
+.tmp/

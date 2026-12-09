@@ -47,6 +47,9 @@ jobs:
                 peertube.json content.json .baseline/ 2>/dev/null || true
           ls -la .baseline | tail -n +2
 
+      - name: Chaînes FAST (Pluto TV, Samsung TV Plus, Roku) — sport / cinéma / divertissement
+        run: python3 build_fast.py || echo "::warning::build_fast.py a échoué (fast.json conservé)"
+
       - name: Chaînes + EPG + programmes chauds + matchs
         run: python3 build_data.py || echo "::warning::build_data.py a échoué"
 
@@ -106,6 +109,14 @@ jobs:
           # data.json n'est plus protégé : build_data.py retire les chaînes dont
           # AUCUN flux ne répond (c'est le but), il rétrécit donc volontairement.
           protected = ["content.json", "movies.json", "commons.json", "peertube.json"]
+
+          # fast.json : les chaînes FAST (sport/cinéma/divertissement). Un fichier
+          # vide signale une panne de récupération : on restaure le précédent.
+          if os.path.exists("fast.json"):
+              fast_n = count("fast.json")
+              if fast_n < 200:
+                  print(f"::warning::fast.json trop pauvre ({fast_n}) : restauration")
+                  subprocess.run(["git", "checkout", "HEAD", "--", "fast.json"], check=False)
 
           # Garde-fou spécifique aux chaînes : plancher large + contrôle de la
           # qualité (aucune chaîne sans flux, aucune URL manifestement morte).
