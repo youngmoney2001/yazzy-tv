@@ -244,13 +244,44 @@ Diagnostic des causes réelles, dans l'ordre d'impact :
    résolues sur la mauvaise base après redirection. → En-têtes navigateur complets,
    timeout 20 s, réécriture basée sur l'URL finale.
 
+## 📺 Les chaînes en DASH (`.mpd`) : 116 chaînes, dont 48 qui ne démarraient JAMAIS
+
+`hls.min.js` ne décode que le HLS (`.m3u8`). **164 flux du catalogue sont en DASH**
+(`manifest.mpd`), et **48 chaînes n'ont QUE du DASH** (BBC Alba, BBC Parliament,
+BBC Red Button 1/10/11, 2TV…) : quel que soit le proxy, elles restaient sur un
+écran noir.
+
+Correction, entièrement côté navigateur (rien à redéployer, même proxy) :
+
+1. **[dash.js 4.7.4](https://github.com/Dash-Industry-Forum/dash.js) est fourni
+   localement** (`dash.all.min.js`, 776 Ko, licence BSD) comme hls.js : pas de CDN.
+2. **Le DASH est essayé en dernier**, après tous les flux HLS d'une chaîne : une
+   chaîne qui a les deux démarre en HLS (plus rapide), une chaîne 100 % DASH
+   démarre quand même.
+3. **Le manifeste est téléchargé via le proxy, réécrit, puis donné à dash.js** :
+   les `SegmentTemplate` hérités sont recopiés sur chaque `Representation` avec
+   `$RepresentationID$` / `$Bandwidth$` résolus, et toutes les URLs de média sont
+   rendues absolues. dash.js ne reçoit donc aucune URL relative à deviner.
+4. **Chaque requête de segment passe par le proxy** (RequestModifier de dash.js) —
+   sinon les segments partiraient en direct, sans CORS, et le flux échouerait.
+5. Le Worker transmet désormais les **requêtes `Range`** (indispensables à certains
+   flux DASH et aux vidéos à plages d'octets).
+
+Si une chaîne DASH échoue, le lecteur passe simplement au flux suivant : aucun
+changement pour les chaînes HLS.
+
+> ⚠️ Le proxy déjà déployé fonctionne tel quel pour le DASH. La transmission des
+> `Range` ne sert qu'aux sources qui l'exigent : elle prend effet en recopiant
+> `cloudflare-worker/worker.min.js` dans l'éditeur Cloudflare (facultatif).
+
 ## ⚠️ Remarques
 
 - Aucun fichier vidéo n'est hébergé : les flux sont lus directement depuis leurs sources publiques.
 - Certains flux peuvent être indisponibles, lents ou bloqués selon la région (géoblocage).
-- La lecture utilise [HLS.js](https://github.com/video-dev/hls.js) **vendu localement**
-  (`hls.min.js`, pas de dépendance CDN) avec repli
-  automatique sur le lecteur natif (Safari).
+- La lecture utilise [HLS.js](https://github.com/video-dev/hls.js) et
+  [dash.js](https://github.com/Dash-Industry-Forum/dash.js) **vendus localement**
+  (`hls.min.js`, `dash.all.min.js`, aucune dépendance CDN) avec repli automatique
+  sur le lecteur natif (Safari).
 - **Firebase Hosting seul (Spark)** : le proxy `/stream/` n'existe pas ; le site le détecte
   et bascule en lecture directe, ou utilise le proxy externe configuré dans l'interface.
 - **Firebase** est vendu localement (`firebase-app-compat.js` + `firebase-firestore-compat.js`) :

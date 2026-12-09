@@ -1111,6 +1111,7 @@
   <script src="firebase-app-compat.js"></script>
   <script src="firebase-firestore-compat.js"></script>
 <script src="hls.min.js"></script>
+<script src="dash.all.min.js"></script>
 <script>
 "use strict";
 
@@ -1596,7 +1597,8 @@ $("#resetFilters").addEventListener("click", () => {
 
 /* ---------- MODAL LECTEUR ---------- */
 const modal = $("#modal"), player = $("#player");
-let hls = null, msgTimer = null;
+let hls = null, msgTimer = null, dashPlayer = null;   // hls.js (HLS) / dash.js (DASH)
+let dashBlobUrl = null;                                // manifeste DASH réécrit en mémoire
 let streamToken = 0;          // invalide les watchdogs d'un flux précédent
 let streamWatchdog = null;
 let autoplayWanted = true;    // l'utilisateur veut regarder → on force le démarrage
@@ -1655,17 +1657,200 @@ function openChannel(idx) {
 function isMixedContent(u) {
   return location.protocol === "https:" && /^http:\/\//i.test(u);
 }
-// Ordre des essais : https d'abord, puis le reste. Le flux n°1 est celui qui a
-// le plus de chances de démarrer, donc le lecteur démarre plus vite.
+// Ordre des essais : https d'abord, HLS avant DASH, le reste ensuite. Le flux
+// n°1 est celui qui a le plus de chances de démarrer = démarrage plus rapide.
+// Le DASH passe en dernier recours (plus lourd à démarrer), mais il est bien
+// essayé : c'est le seul espoir des chaînes qui n'ont QUE du .mpd.
+function isDash(u) { return /\.mpd($|\?)/i.test(u); }
+function streamRank(u) {
+  return (isMixedContent(u) ? 2 : 0) + (isDash(u) ? 1 : 0);
+}
 function orderedStreams(c) {
   const idx = c.streams.map((u, i) => i);
-  return idx.sort((a, b) => isMixedContent(c.streams[a]) - isMixedContent(c.streams[b]));
+  return idx.sort((a, b) => streamRank(c.streams[a]) - streamRank(c.streams[b]));
+}
+
+/* ---------- DASH (.mpd) ----------
+ * hls.js ne sait pas lire le DASH : sans dash.js, les 48 chaînes qui n'ont que
+ * du .mpd (BBC…) ne démarrent jamais. dash.js est fourni localement
+ * (dash.all.min.js).
+ * Problème n°2 : le manifeste contient les URLs des segments, que dash.js irait
+ * chercher EN DIRECT chez la source → pas de CORS → échec. On le télécharge donc
+ * via le proxy, on remplace chaque URL par un « stub » (chaîne inoffensive sans
+ * / ni :) et on donne à dash.js la liste de correspondance stub → URL proxifiée.
+ * Le manifeste réécrit est fourni en blob, avec pour base l'URL du proxy. */
+
+// URL absolue → URL passant par le proxy (ou telle quelle si le proxy est inutile)
+function proxify(u) {
+  if (!proxyEnabled() || !/^https?:\/\//i.test(u)) return u;
+  return proxyUrl(u, activeProxy());
+}
+
+// Prépare un manifeste DASH pour dash.js : rend ABSOLUES toutes les URLs de
+// média, et copie sur chaque représentation le modèle de segments hérité
+// (adaptation/period) en y remplaçant $RepresentationID$ et $Bandwidth$.
+//
+// Pourquoi : dash.js reçoit le manifeste via un blob (donc sans URL de base) et
+// ne remplace $RepresentationID$ dans « media » qu'après l'interception des
+// requêtes — trop tard pour que le proxy s'en serve. Ce passage règle les deux.
+// $Number$ et $Time$ restent intacts : c'est dash.js qui les calcule.
+function rewriteDashManifest(xml, baseUrl) {
+  let doc;
+  try {
+    doc = new DOMParser().parseFromString(xml, "application/xml");
+  } catch { return xml; }
+  const root = doc && doc.documentElement;
+  if (!root || root.tagName !== "MPD" || root.getElementsByTagName("parsererror").length) return xml;
+
+  const abs = (raw, base) => {
+    const v = String(raw || "").trim();
+    if (!v) return "";
+    if (/^(data|blob|https?):/i.test(v)) return v;
+    try { return new URL(v, base).toString(); } catch { return v; }
+  };
+  const kids = (el, tag) => {
+    for (const k of (el.children || [])) if (k.tagName === tag) return k;
+    return null;
+  };
+  // Élément hérité le plus proche (représentation → adaptation → période)
+  const nearest = (el, tag) => {
+    for (let n = el; n; n = n.parentNode) {
+      const hit = kids(n, tag);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const repIdOf = (el) => {
+    for (let n = el; n; n = n.parentNode) {
+      if (n.tagName === "Representation") return n.getAttribute("id") || "";
+    }
+    return "";
+  };
+  // Base effective d'une représentation : sa <BaseURL> la plus proche
+  const baseOf = (el) => {
+    const b = nearest(el, "BaseURL");
+    const v = b ? b.textContent.trim() : "";
+    return v ? abs(v, baseUrl) : baseUrl;
+  };
+
+  // 1) <BaseURL> : rendues absolues (elles servent de base aux segments)
+  Array.from(root.getElementsByTagName("BaseURL")).forEach((b) => {
+    const v = b.textContent.trim();
+    if (v) b.textContent = abs(v, baseUrl);
+  });
+
+  const URL_ATTRS = ["media", "initialization", "sourceURL"];
+  const resolveUrls = (node, base, id, bandwidth, bandwidthOnly) => {
+    const all = [node].concat(Array.from(node.getElementsByTagName("*")));
+    all.forEach((el) => {
+      URL_ATTRS.forEach((a) => {
+        const v = el.getAttribute && el.getAttribute(a);
+        if (!v || !v.trim()) return;
+        // Un même modèle sert toutes les représentations : on ne garde que
+        // celles dont le modèle dépend (id / bande passante) pour éviter les
+        // copies inutiles.
+        if (bandwidthOnly && !/\$RepresentationID\$|\$Bandwidth\$/.test(v)) return;
+        let val = v.trim();
+        if (val.includes("$RepresentationID$")) val = val.split("$RepresentationID$").join(id);
+        if (val.includes("$Bandwidth$")) val = val.split("$Bandwidth$").join(bandwidth);
+        el.setAttribute(a, abs(val, base));
+      });
+    });
+  };
+
+  // 2) Modèle de segments hérité : copié sur chaque représentation, résolu
+  const SEG = ["SegmentTemplate", "SegmentList"];
+  const reps = Array.from(root.getElementsByTagName("Representation"));
+  const inherited = [];   // [modèle hérité, représentations qui l'ont copié]
+  reps.forEach((rep) => {
+    const id = rep.getAttribute("id") || "";
+    const bandwidth = rep.getAttribute("bandwidth") || "";
+    const base = baseOf(rep);
+    SEG.forEach((tag) => {
+      const src = nearest(rep, tag);
+      if (!src) return;
+      // Modèle déjà propre à la représentation : on le résout sur place
+      if (src.parentNode === rep) {
+        resolveUrls(src, base, id, bandwidth, false);
+        return;
+      }
+      const clone = src.cloneNode(true);
+      resolveUrls(clone, base, id, bandwidth, false);
+      rep.appendChild(clone);
+      let entry = inherited.find((e) => e[0] === src);
+      if (!entry) { entry = [src, 0]; inherited.push(entry); }
+      entry[1] += 1;
+    });
+  });
+  // Le modèle hérité n'est retiré que s'il a bien été copié sur TOUTES les
+  // représentations qui en dépendent : sinon on le laisse (mieux vaut un flux
+  // imparfait qu'aucun flux).
+  inherited.forEach(([src, copied]) => {
+    const expected = src.parentNode ? src.parentNode.getElementsByTagName("Representation").length : 0;
+    if (expected && copied >= expected) { try { src.parentNode.removeChild(src); } catch {} }
+  });
+
+  try { return new XMLSerializer().serializeToString(doc); } catch { return xml; }
+}
+
+// Télécharge le manifeste DASH via le proxy, le rend absolu et le donne à
+// dash.js. reject(err) → l'appelant essaie le flux suivant.
+function startDash(player, url, useProxy, token, startPlayback, reject) {
+  const manifestUrl = useProxy ? proxyUrl(url, activeProxy()) : url;
+  const fail = (why) => { if (token === streamToken) reject(why); };
+
+  fetch(manifestUrl, { cache: "no-store", credentials: "omit" })
+    .then(r => {
+      // Une réponse 403/404 est définitive : on le dit tout de suite.
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    })
+    .then(xml => {
+      if (token !== streamToken) return;
+      if (!/<MPD[\s>]/i.test(xml.slice(0, 3000))) throw new Error("ce n'est pas un manifeste DASH");
+      // Base = URL d'ORIGINE du manifeste (pas celle du proxy) : c'est elle qui
+      // permet de résoudre correctement les URLs relatives des segments.
+      const mpd = rewriteDashManifest(xml, url);
+      dashBlobUrl = URL.createObjectURL(new Blob([mpd], { type: "application/dash+xml" }));
+
+      dashPlayer = dashjs.MediaPlayer().create();
+      dashPlayer.updateSettings({
+        debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE },
+        streaming: {
+          lowLatencyEnabled: false,
+          delay: { liveDelay: 2.5 },
+          buffer: { fastSwitchEnabled: true, stableBufferTime: 12 },
+        },
+      });
+      // Toute requête de segment part vers le proxy (sinon pas de CORS → échec).
+      if (useProxy) {
+        const base = activeProxy();
+        dashPlayer.extend("RequestModifier", () => ({
+          modifyRequestHeader: (xhr) => xhr,
+          modifyRequestURL: (u) => {
+            const s = String(u);
+            if (!/^https?:\/\//i.test(s) || s.startsWith(base)) return s;
+            return proxyUrl(s, base);
+          },
+        }));
+      }
+      dashPlayer.on(dashjs.MediaPlayer.events.ERROR, (e) => {
+        const msg = String((e && e.error && (e.error.message || e.error.code)) || "");
+        // 403/404/410 = flux mort : inutile d'insister
+        if (/403|404|410/.test(msg)) fail(msg);
+      });
+      dashPlayer.on(dashjs.MediaPlayer.events.PLAYBACK_PLAYING, startPlayback);
+      dashPlayer.initialize(player, dashBlobUrl, true);
+    })
+    .catch(err => fail(err && err.message ? err.message : String(err)));
 }
 
 function loadStream(c, streamIdx) {
   // Nettoyage complet de la tentative précédente
   clearTimeout(streamWatchdog);
   if (hls) { try { hls.destroy(); } catch {} hls = null; }
+  if (dashPlayer) { try { dashPlayer.reset(); } catch {} dashPlayer = null; }
+  if (dashBlobUrl) { try { URL.revokeObjectURL(dashBlobUrl); } catch {} dashBlobUrl = null; }
   player.onerror = null;
   player.removeAttribute("src");
   player.load();
@@ -1727,7 +1912,7 @@ function loadStream(c, streamIdx) {
     if (token !== streamToken) return;
     // readyState >= 1 : des métadonnées/données sont arrivées, le flux vit, même
     // si l'image n'est pas encore affichée (démarrage lent d'un direct).
-    if (player.readyState === 0) {
+    if (player.readyState === 0 && !(dashPlayer && dashPlayer.isReady && dashPlayer.isReady())) {
       showMsg("Le flux met trop de temps à répondre : chaîne suivante…");
       onError();
     }
@@ -1752,6 +1937,23 @@ function loadStream(c, streamIdx) {
   };
 
   player.onerror = onError;
+
+  // ---- DASH (.mpd) : 116 chaînes, dont 48 SANS aucun flux HLS (BBC…).
+  // hls.js ne sait pas lire le DASH : c'est dash.js qui s'en charge, avec un
+  // manifeste réécrit pour que les segments passent eux aussi par le proxy.
+  if (isDash(url)) {
+    if (!window.dashjs) {
+      showMsg("Lecteur DASH indisponible (dash.all.min.js manquant).");
+      onError();
+      return;
+    }
+    startDash(player, url, useProxy, token, startPlayback, (why) => {
+      console.warn("dash.js:", why);
+      onError();
+    });
+    return;
+  }
+
   if (window.Hls && Hls.isSupported() && url.includes(".m3u8")) {
     hls = new Hls({
       maxBufferLength: 20,       // 30 s de buffer avant démarrage = démarrage lent
@@ -1956,6 +2158,8 @@ function closeModal() {
   exitTvMode();
   clearTimeout(streamWatchdog);
   if (hls) { try { hls.destroy(); } catch {} hls = null; }
+  if (dashPlayer) { try { dashPlayer.reset(); } catch {} dashPlayer = null; }
+  if (dashBlobUrl) { try { URL.revokeObjectURL(dashBlobUrl); } catch {} dashBlobUrl = null; }
   player.pause();
 }
 
