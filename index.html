@@ -1444,6 +1444,14 @@ function updateChips() {
     c.classList.toggle("active", c.dataset.cat === state.cat));
 }
 
+// Chaîne qui n'a QUE des flux http:// : sur un site en https, le navigateur
+// bloque le contenu mixte. Le proxy peut les rattraper, mais elles sont moins
+// fiables → elles passent en bas de la liste, quels que soient les filtres.
+function isHttpOnlyChannel(c) {
+  const st = (c.streams || []).filter(Boolean);
+  return st.length > 0 && st.every(u => /^http:\/\//i.test(u));
+}
+
 function applyFilters() {
   const q = state.q.trim().toLowerCase();
   state.currentFiltered = state.channels.filter(c => {
@@ -1455,6 +1463,10 @@ function applyFilters() {
   });
   const s = state.sort;
   state.currentFiltered.sort((a, b) => {
+    // 1er critère, toujours : les chaînes http-only passent en bas. Un seul
+    // comparateur (et non deux tris successifs, qui s'annuleraient).
+    const group = (isHttpOnlyChannel(a) ? 1 : 0) - (isHttpOnlyChannel(b) ? 1 : 0);
+    if (group) return group;
     if (s === "name") return a.name.localeCompare(b.name, "fr");
     if (s === "country") return (a.country + a.name).localeCompare(b.country + b.name, "fr");
     if (s === "epg") return (!!state.epg[b.id] - !!state.epg[a.id]) || a.name.localeCompare(b.name, "fr");
