@@ -766,6 +766,51 @@ def build_free_platforms():
     ]
 
 
+# ============================================================ TITRES PARTENAIRES (fiches externes autorisées)
+def load_partner_titles():
+    """Charge un lot éditorial vérifié ; aucun crawl ni flux vidéo tiers."""
+    try:
+        with open("partner_titles.json", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return []
+    except Exception as e:
+        print(f"  ! partner_titles.json illisible : {e}")
+        return []
+
+    out = []
+    seen = set()
+    for item in data.get("titles", []):
+        title = str(item.get("title") or "").strip()
+        url = str(item.get("url") or "").strip()
+        kind = item.get("kind")
+        if not title or kind not in ("film", "series"):
+            continue
+        if not url.startswith("https://") or not item.get("external"):
+            continue
+        key = (kind, normalize_title(title))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({
+            "id": str(item.get("id") or f"partner-{len(out)+1}"),
+            "title": title,
+            "kind": kind,
+            "year": item.get("year"),
+            "duration": item.get("duration"),
+            "country": item.get("country"),
+            "language": item.get("language"),
+            "description": clean_desc(item.get("description", ""))[:240],
+            "poster": None,
+            "url": url,
+            "external": True,
+            "playable": True,
+            "source": str(item.get("source") or "Catalogue partenaire officiel"),
+        })
+    print(f"  Titres partenaires externes : {len(out)}")
+    return out
+
+
 # ============================================================ MAIN
 def main():
     content = {}
@@ -774,6 +819,7 @@ def main():
     content["podcasts"] = build_podcasts()
     content["musique"] = build_music()
     content["plateformes"] = build_free_platforms()
+    content["partenaires"] = load_partner_titles()
     # Animés / mangas (AniList/Jikan/Kitsu) et matchs TheSportsDB sont RETIRÉS :
     # ces sources ne fournissent aucune URL de lecture (métadonnées seules),
     # donc des fiches mortes. Tout ce qui est publié doit être jouable.
@@ -793,8 +839,9 @@ def main():
         "updated": time.strftime("%Y-%m-%d %H:%M"),
         "sources": ["Internet Archive (licences ouvertes)", "Wikimedia Commons (licences ouvertes)",
                     "PeerTube (licences ouvertes)", "iTunes Search API (écoute gratuite via RSS)",
-                    "Catalogues partenaires officiels (ouverture externe, sans extraction de flux)"],
+                    "Catalogues partenaires officiels (fiches sélectionnées, ouverture externe)"],
         "total_items": total,
+        "partner_title_count": len(content["partenaires"]),
         "note": "Films, séries, podcasts et musique publiés ici disposent d'une URL de lecture et des droits documentés. Les plateformes partenaires ouvrent leurs catalogues officiels ; leurs contenus restent soumis aux droits et à la disponibilité territoriale.",
     }
     with open(OUT, "w", encoding="utf-8") as f:

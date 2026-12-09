@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "note": "Fiches éditoriales sélectionnées. Pas de copie de catalogue, pas de récupération automatisée ni d'extraction de flux. Les titres restent lus chez leur diffuseur officiel.",
+  "titles": [
+    {
+      "id": "afrimambo-i-survive",
+      "title": "I Survive",
+      "kind": "film",
+      "year": 2026,
+      "duration": 79,
+      "country": "Ghana",
+      "language": "Anglais",
+      "description": "« A camping trip becomes an ordeal for Nafisa when people close to her push her from a cliff… »",
+      "url": "https://afrimambo.com/film/i-survive/",
+      "external": true,
+      "source": "AfriMambo · fiche officielle"
+    },
+    {
+      "id": "afrimambo-from-club-to-church",
+      "title": "From Club to Church",
+      "kind": "film",
+      "year": 2026,
+      "duration": 71,
+      "country": "Nigeria",
+      "language": "Yoruba",
+      "description": "« A sex worker claims a spiritual calling, delivering messages, describing visions and healing the sick. »",
+      "url": "https://afrimambo.com/film/from-club-to-church/",
+      "external": true,
+      "source": "AfriMambo · fiche officielle"
+    },
+    {
+      "id": "afrimambo-ayilara",
+      "title": "Ayilara",
+      "kind": "film",
+      "year": 2026,
+      "duration": 128,
+      "country": "Nigeria",
+      "language": "Yoruba",
+      "description": "« After his father is killed in a dispute over an unfulfilled promise, a man seeks revenge… »",
+      "url": "https://afrimambo.com/film/ayilara/",
+      "external": true,
+      "source": "AfriMambo · fiche officielle"
+    }
+  ]
+}
