@@ -959,13 +959,23 @@
     <div id="proxyPanelDesc"></div>
     <div id="proxyPanelTargets"></div>
   </div>
-  <textarea class="proxy-input" id="proxyInput" rows="2"
-            placeholder="Une adresse de proxy par ligne&#10;ex : https://mon-proxy.exemple.workers.dev" autocomplete="off" spellcheck="false"></textarea>
-  <div class="proxy-actions">
-    <button class="btn btn-primary" id="proxySave"><i class="fa-solid fa-check"></i> Enregistrer</button>
-    <button class="btn btn-ghost" id="proxyClear" title="Tout effacer"><i class="fa-solid fa-rotate-left"></i></button>
+  <button class="btn btn-ghost proxy-toggle" id="proxyToggle" title="Utiliser un autre proxy">
+    <i class="fa-solid fa-sliders"></i> Configurer
+  </button>
+  <div class="proxy-config" id="proxyConfig" hidden>
+    <div class="proxy-config-head">
+      <b>Utiliser votre propre proxy</b>
+      <span>Le proxy du projet est déjà actif : ce réglage ne sert que si vous préférez le vôtre
+        (par exemple un Worker à vous, ou le serveur <code>server.py</code> en local).</span>
+    </div>
+    <textarea class="proxy-input" id="proxyInput" rows="2"
+              placeholder="Une adresse de proxy par ligne&#10;ex : https://mon-proxy.exemple.workers.dev" autocomplete="off" spellcheck="false"></textarea>
+    <div class="proxy-actions">
+      <button class="btn btn-primary" id="proxySave"><i class="fa-solid fa-check"></i> Enregistrer</button>
+      <button class="btn btn-ghost" id="proxyClear" title="Revenir au proxy du projet"><i class="fa-solid fa-rotate-left"></i> Proxy du projet</button>
+    </div>
+    <div class="proxy-msg" id="proxyMsg"></div>
   </div>
-  <div class="proxy-msg" id="proxyMsg"></div>
 </section>
 
 <!-- ============ MATCHS À LA UNE : AFFICHES ============ -->
@@ -2042,20 +2052,19 @@ function renderProxyPanel() {
   const hosted = isFirebaseHosting();
   const active = proxyEnabled() && proxyOk !== false && !directFallback;
   $("#proxyInput").value = list.join("\n");
+  const custom = list.some(b => b !== DEFAULT_PROXY);
   $("#proxyPanelTitle").textContent = active
-    ? (base ? "Lecture directe — proxy externe actif" : "Lecture directe — proxy de ce serveur actif")
+    ? (custom ? "Lecture directe — votre proxy" : "Lecture directe — proxy du projet (rien à configurer)")
     : "Lecture directe — pas de proxy, flux lus depuis leur source";
   $("#proxyPanelDesc").textContent = active
-    ? (base
-        ? "Les flux TV passent par le proxy que vous avez configuré (CORS et User-Agent contournés)."
-        : "Les flux TV passent par le proxy /stream/ de ce serveur (server.py ou Docker) — CORS contourné, lecture fiable.")
+    ? (custom
+        ? "Les flux TV passent par le proxy que vous avez choisi (CORS et User-Agent contournés)."
+        : "Les flux passent tout seuls par le Worker Cloudflare du projet : rien à saisir. "
+          + "« Configurer » ne sert que si vous voulez utiliser le vôtre.")
     : (hosted && !base
-        ? "Aucun proxy configuré : sans proxy, le navigateur bloque la plupart des flux TV (CORS). "
-          + "Solution gratuite en 5 min : copiez le fichier cloudflare-worker/worker.js du dépôt sur "
-          + "dash.cloudflare.com (Workers & Pages → Create → Worker), déployez, puis collez l'URL "
-          + "https://….workers.dev ci-contre."
-        : "Le(s) proxy(s) ci-contre n'ont pas répondu. Vérifiez que le serveur tourne et qu'il est joignable "
-          + "en https depuis ce site (server.py en local n'est PAS accessible depuis un site https).");
+        ? "Aucun proxy configuré : sans proxy, le navigateur bloque la plupart des flux TV (CORS)."
+        : "Le proxy n'a pas répondu : le lecteur essaie les flux en direct. "
+          + "Vérifiez l'adresse dans « Configurer » (le serveur local n'est pas joignable depuis un site https).");
   const chips = list.map(b => {
     const st = proxyStates[b];
     const dot = st === true ? "🟢" : st === false ? "🔴" : "⚪";
@@ -2068,7 +2077,10 @@ function renderProxyPanel() {
     + 'href="https://github.com/youngmoney2001/yazzy-tv/tree/main/cloudflare-worker" target="_blank" rel="noopener">'
     + 'code du proxy Cloudflare (gratuit)</a>');
   $("#proxyPanelTargets").innerHTML = chips.join(" ");
-  $("#proxyClear").style.display = list.length ? "" : "none";
+  // Le proxy du projet est actif par défaut : le réglage reste replié et discret.
+  const toggle = $("#proxyToggle");
+  if (toggle) toggle.style.display = custom ? "none" : "";
+  $("#proxyClear").style.display = custom ? "" : "none";
   $("#proxySave").classList.add("btn-primary");
   setStreamMode(active ? "proxy" : "direct");
   renderHeroBadge();
@@ -2081,6 +2093,22 @@ async function refreshProxyStatus() {
   await probeProxy();
   renderProxyPanel();
 }
+
+// « Configurer » : ouvre/ferme le réglage du proxy (replié par défaut, puisque
+// celui du projet fonctionne déjà).
+$("#proxyToggle").addEventListener("click", () => {
+  const box = $("#proxyConfig");
+  if (!box) return;
+  const open = box.hasAttribute("hidden");
+  if (open) {
+    box.removeAttribute("hidden");
+    $("#proxyToggle").innerHTML = '<i class="fa-solid fa-xmark"></i> Fermer';
+    $("#proxyInput").focus();
+  } else {
+    box.setAttribute("hidden", "");
+    $("#proxyToggle").innerHTML = '<i class="fa-solid fa-sliders"></i> Configurer';
+  }
+});
 
 $("#proxySave").addEventListener("click", () => {
   const lines = $("#proxyInput").value.split(/\n+/).map(x => x.trim()).filter(Boolean);
@@ -2106,6 +2134,12 @@ $("#proxySave").addEventListener("click", () => {
       okCount || !lines.length ? "ok" : "err"
     );
     replayCurrent();
+    // réglage refermé une fois le choix fait (le champ n'a pas à rester ouvert)
+    const box = $("#proxyConfig");
+    if (box && !box.hasAttribute("hidden") && okCount) {
+      box.setAttribute("hidden", "");
+      $("#proxyToggle").innerHTML = '<i class="fa-solid fa-sliders"></i> Configurer';
+    }
   });
 });
 $("#proxyClear").addEventListener("click", () => {
@@ -2116,6 +2150,9 @@ $("#proxyClear").addEventListener("click", () => {
   directFallback = false;
   $("#proxyInput").value = DEFAULT_PROXY;
   showProxyMsg("Proxy du projet rétabli.", "ok");
+  const box = $("#proxyConfig");
+  if (box) box.setAttribute("hidden", "");
+  $("#proxyToggle").innerHTML = '<i class="fa-solid fa-sliders"></i> Configurer';
   refreshProxyStatus().then(replayCurrent);
 });
 function showProxyMsg(text, kind) {

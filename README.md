@@ -320,7 +320,10 @@ Le Worker Cloudflare du projet est **intégré au site** :
 `https://yazzy-proxy.e69992235.workers.dev`. Il est utilisé automatiquement,
 même sans rien saisir dans le panneau « Lecture directe » :
 
-- un proxy saisi dans le panneau (même un autre Worker) le **remplace** ;
+- l'interface ne demande donc **rien** : le champ de saisie est replié derrière un
+  bouton discret « Configurer » (il ne sert qu'aux utilisateurs avancés qui
+  veulent brancher leur propre Worker ou `server.py`) ;
+- un proxy saisi dans ce réglage le **remplace** ;
 - s'il ne répond pas, le lecteur bascule seul en lecture directe, sans blocage ;
 - le bouton « Effacer » **rétablit le proxy du projet** (il ne coupe plus tout).
 
