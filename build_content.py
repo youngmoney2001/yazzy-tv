@@ -125,8 +125,8 @@ def load_films():
         with open("movies.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
-            if not m.get("videoUrl"):
-                continue  # pas de flux → jamais affiché
+            if not m.get("videoUrl") or not m.get("license"):
+                continue  # flux + licence explicite exigés
             out.append({
                 "id": m["id"],
                 "title": m["title"],
@@ -136,7 +136,8 @@ def load_films():
                 "poster": m.get("poster"),
                 "url": m["videoUrl"],
                 "playable": True,
-                "source": "Internet Archive (domaine public)",
+                "license": m.get("license"),
+                "source": "Internet Archive (licence ouverte vérifiée)",
             })
     except Exception as e:
         print(f"  ! films archive : {e}")
@@ -145,7 +146,7 @@ def load_films():
         with open("commons.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
-            if m["title"].lower() in seen:
+            if not m.get("license") or m["title"].lower() in seen:
                 continue
             seen.add(m["title"].lower())
             out.append({
@@ -157,7 +158,8 @@ def load_films():
                 "poster": m.get("poster"),
                 "url": m["url"],
                 "playable": True,
-                "source": "Wikimedia Commons (domaine public)",
+                "license": m.get("license"),
+                "source": "Wikimedia Commons (licence vérifiée)",
             })
     except Exception as e:
         print(f"  ! films commons : {e}")
@@ -178,7 +180,8 @@ def load_films():
                 "poster": m.get("poster"),
                 "url": m["url"],
                 "playable": True,
-                "source": "PeerTube (dépôt libre)",
+                "license": m.get("license"),
+                "source": "PeerTube (licence ouverte vérifiée)",
             })
     except Exception as e:
         print(f"  ! films peertube : {e}")
@@ -197,8 +200,8 @@ def load_films():
             continue
         added = 0
         for m in data.get("movies", []):
-            if not m.get("url"):
-                continue  # jamais de fiche sans flux
+            if not m.get("url") or not m.get("license"):
+                continue  # flux + licence explicite exigés
             if m["title"].lower() in seen:
                 continue
             seen.add(m["title"].lower())
@@ -212,6 +215,7 @@ def load_films():
                 # https obligatoire : sinon le navigateur bloque le flux (contenu mixte)
                 "url": str(m["url"]).replace("http://", "https://", 1),
                 "playable": True,
+                "license": m.get("license"),
                 "source": src_label,
             })
             added += 1
@@ -225,20 +229,20 @@ def load_films():
 def search_archive_series():
     """Recherche les séries/collections TV jouables sur Internet Archive."""
     queries = [
-        'mediatype:movies AND subject:television AND downloads:[100 TO *]',
-        'mediatype:movies AND collection:classic_tv',
-        'mediatype:movies AND collection:television',
-        'mediatype:movies AND (subject:"TV series" OR subject:"television series")',
-        'mediatype:movies AND subject:television AND year:[1950 TO 1985]',
-        'mediatype:movies AND collection:opensource_movies AND subject:television',
-        'mediatype:movies AND subject:"educational film" AND year:[1950 TO 1980]',
+        'mediatype:movies AND subject:television AND downloads:[100 TO *] AND licenseurl:*',
+        'mediatype:movies AND collection:classic_tv AND licenseurl:*',
+        'mediatype:movies AND collection:television AND licenseurl:*',
+        'mediatype:movies AND (subject:"TV series" OR subject:"television series") AND licenseurl:*',
+        'mediatype:movies AND subject:television AND year:[1950 TO 1985] AND licenseurl:*',
+        'mediatype:movies AND collection:opensource_movies AND subject:television AND licenseurl:*',
+        'mediatype:movies AND subject:"educational film" AND year:[1950 TO 1980] AND licenseurl:*',
     ]
     out = []
     seen = set()
     for q in queries:
         url = ("https://archive.org/advancedsearch.php?q=" + urllib.parse.quote(q)
                + "&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description"
-               + "&fl[]=downloads&rows=40&output=json&sort[]=downloads+desc&sort[]=year+desc")
+               + "&fl[]=downloads&fl[]=licenseurl&rows=40&output=json&sort[]=downloads+desc&sort[]=year+desc")
         d = fetch_json(url)
         if not d or not d.get("response", {}).get("docs"):
             continue
@@ -696,8 +700,8 @@ def main():
                 ["films", "series", "podcasts", "musique"])
     content["generated"] = {
         "updated": time.strftime("%Y-%m-%d %H:%M"),
-        "sources": ["Internet Archive", "Wikimedia Commons", "PeerTube",
-                    "iTunes Search API"],
+        "sources": ["Internet Archive (licences ouvertes)", "Wikimedia Commons (licences ouvertes)",
+                    "PeerTube (licences ouvertes)", "iTunes Search API (écoute gratuite via RSS)"],
         "total_items": total,
         "note": "Uniquement du contenu JOUABLE dans le navigateur : chaque entrée a une "
                 "URL de lecture. Animés/mangas (métadonnées sans flux) et matchs sans "
