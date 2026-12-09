@@ -16,6 +16,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 
 API = "https://iptv-org.github.io/api/"
 PLAYLIST = "https://iptv-org.github.io/iptv/index.m3u"
@@ -238,6 +239,24 @@ DEAD_EXT = re.compile(r"\.(php|html?|jpe?g|png|gif|svg|txt|xml|css|js)(\?|$)", r
 EXCLUDE_HOSTS = ("youtube.com", "youtu.be", "twitch.tv", "dailymotion.com", "facebook.com", "vk.com")
 
 
+# Cloudflare Workers (le proxy du projet) ne peut contacter que ces ports :
+# https://developers.cloudflare.com/workers/runtime-apis/fetch/
+# Un flux sur :1929 (CRTV…) ou :8000 ne peut donc PAS passer par le proxy, et le
+# navigateur ne peut pas non plus (CORS) : la chaîne ne démarrera jamais.
+PROXY_PORTS = {None, 80, 8080, 8880, 2052, 2082, 2086, 2095,
+               443, 8443, 2053, 2083, 2087, 2096}
+
+
+def proxy_reachable(url: str) -> bool:
+    """Le flux est-il joignable via le Worker (port standard) ?"""
+    if not url.lower().startswith(("http://", "https://")):
+        return False
+    try:
+        return urlparse(url).port in PROXY_PORTS
+    except ValueError:
+        return False
+
+
 def looks_like_stream(url: str) -> bool:
     """Filtre statique (gratuit) : écarte ce qui n'est visiblement pas un flux."""
     u = url.lower()
@@ -328,6 +347,10 @@ def main():
     for cid, slist in streams_by_chan.items():
         ch = chan_map[cid]
         slist.sort(reverse=True)  # flux "sans en-têtes" en premier
+        # On place d'abord les flux joignables via le proxy (port standard) : ce
+        # sont eux qui seront conservés, donc les chaînes gardent un flux qui
+        # marche vraiment au lieu d'un flux sur port insolite.
+        slist.sort(key=lambda t: (0 if proxy_reachable(t[1]) else 1, t[0]), reverse=False)
         urls = []
         for _, u in slist:
             if u not in urls and looks_like_stream(u):

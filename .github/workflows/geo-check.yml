@@ -1,0 +1,49 @@
+# Mesure « qu'est-ce qui répond depuis le Cameroun ? »
+#
+# Séparé du rafraîchissement des données : ce contrôle teste des milliers de
+# flux à travers un proxy public camerounais, ce qui peut échouer selon les
+# proxys du jour. Il ne doit donc jamais bloquer la mise à jour du catalogue.
+#
+# Résultat : geo.json, lu par le site pour proposer le filtre « Accessible ici ».
+name: Vérifier les chaînes accessibles depuis le Cameroun
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Nombre de flux à tester (0 = tous)"
+        required: false
+        default: "0"
+  schedule:
+    # une fois par semaine, le lundi à 04:00 UTC
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Contrôle depuis le Cameroun
+        run: |
+          LIMIT="${{ github.event.inputs.limit || '0' }}"
+          python3 geo_check.py --country CM --limit "$LIMIT" || echo "::warning::geo_check.py a échoué (geo.json inchangé)"
+
+      - name: Commit du résultat
+        run: |
+          git config user.name "Yazzy TV Bot"
+          git config user.email "bot@yazzy.tv"
+          git add geo.json
+          if git diff --cached --quiet; then
+            echo "Aucun changement"
+          else
+            git commit -m "Chaînes vérifiées depuis le Cameroun ($(date -u +%Y-%m-%d))"
+            git push
+          fi
