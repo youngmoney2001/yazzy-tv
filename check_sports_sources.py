@@ -51,7 +51,7 @@ def probe(url: str, expect_stream: bool = False) -> dict:
                 return {"status": "reachable" if 200 <= status < 400 else "unavailable",
                         "http_status": status, "latency_ms": elapsed}
             is_hls = (b"#EXTM3U" in sample[:256] or "mpegurl" in content_type
-                      or urlparse(url).path.lower().endswith(".m3u8"))
+                      )
             is_mp4 = ("video/mp4" in content_type or
                       (len(sample) >= 8 and sample[4:8] == b"ftyp"))
             playable = status in (200, 206) and (is_hls or is_mp4)
@@ -85,7 +85,11 @@ def main() -> int:
             if not explicitly_authorized or not host or host not in allowed_hosts:
                 entry["playback"] = "blocked_by_policy"
             else:
-                entry["playback"] = probe(playback_url, expect_stream=True)
+                stream_result = probe(playback_url, expect_stream=True)
+                if stream_result.get("final_host", "") not in allowed_hosts:
+                    entry["playback"] = "blocked_by_policy"
+                else:
+                    entry["playback"] = stream_result
         results.append(entry)
 
     payload = {
