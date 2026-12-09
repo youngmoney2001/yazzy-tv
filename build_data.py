@@ -10,6 +10,7 @@ import gzip
 import io
 import json
 import re
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -226,6 +227,78 @@ def fetch_ag_events(playable_ids):
     return events
 
 
+# --------------------------------------------------------------------------
+# Contrôle des flux : une URL peut très bien répondre 200 et ne rien contenir de
+# lisible (page d'accueil .php, image, HTML « chaîne hors ligne »…). Ces flux
+# produisent exactement le symptôme « cette chaîne n'a aucun flux pour la
+# lecture ». On les écarte pour que chaque chaîne affichée démarre vraiment.
+# --------------------------------------------------------------------------
+DEAD_EXT = re.compile(r"\.(php|html?|jpe?g|png|gif|svg|txt|xml|css|js)(\?|$)", re.I)
+EXCLUDE_HOSTS = ("youtube.com", "youtu.be", "twitch.tv", "dailymotion.com", "facebook.com", "vk.com")
+
+
+def looks_like_stream(url: str) -> bool:
+    """Filtre statique (gratuit) : écarte ce qui n'est visiblement pas un flux."""
+    u = url.lower()
+    if DEAD_EXT.search(u):
+        # …/playlist.php?src=….m3u8 : une page qui sert bien un flux, on la garde
+        # (=https://… ou =https%3A%2F%2F… : le flux cible est dans le paramètre)
+        if re.search(r"\.(m3u8|mpd)(\?|$)", u):
+            return True
+        return bool(re.search(r"=https?(://|%3a%2f%2f)", u))
+    if any(h in u for h in EXCLUDE_HOSTS):
+        return False
+    return True
+
+
+def probe_streams(urls, timeout=6):
+    """Vérifie en parallèle que chaque flux répond et ressemble à du direct.
+
+    Tolérant : on ne supprime que ce qui est manifestement mort (connexion
+    refusée, 404/410/5xx, page HTML/image en 200). Un `403` est courant quand la
+    source exige un Referer : le proxy s'en occupe, on garde le flux.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(url):
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                          "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+            "Accept": "*/*",
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                ctype = (r.headers.get("Content-Type") or "").lower()
+                length = r.headers.get("Content-Length")
+                head = r.read(160)
+            # 200 mais page/image/JSON : ce n'est pas un flux
+            if ctype.startswith(("image/", "text/html")):
+                return False
+            if length is not None and length.isdigit() and int(length) == 0:
+                return False
+            if not head:
+                return False
+            # Flux binaire (ts/mp4) : premier octet reconnaissable
+            if head.startswith((b"\x00", b"\x47")) or head[4:8] == b"ftyp":
+                return True
+            # Playlist / manifeste : doit vraiment en être un
+            text = head.lstrip()[:8]
+            if text.startswith((b"#EXTM3U", b"<?xml", b"<MPD", b"<mpd")):
+                return True
+            # Autre chose (JSON, HTML sans type, texte) : on ne garde que si la
+            # source annonce explicitement un média.
+            return ctype.startswith(("video/", "audio/", "application/vnd.apple.mpegurl",
+                                     "application/x-mpegurl", "application/dash+xml"))
+        except urllib.error.HTTPError as e:
+            return e.code in (401, 403, 405)   # 403 = attend un Referer → proxy
+        except Exception:
+            return False
+
+    with ThreadPoolExecutor(max_workers=24) as ex:
+        results = list(ex.map(one, urls))
+    return [u for u, ok in zip(urls, results) if ok]
+
+
 def main():
     print("Récupération des données iptv-org :")
     channels = fetch_json("channels.json")
@@ -256,7 +329,7 @@ def main():
         slist.sort(reverse=True)  # flux "sans en-têtes" en premier
         urls = []
         for _, u in slist:
-            if u not in urls:
+            if u not in urls and looks_like_stream(u):
                 urls.append(u)
             if len(urls) >= 3:
                 break
@@ -273,6 +346,17 @@ def main():
         if country:
             used_countries.add(country)
         used_cats.update(cats)
+
+    # Contrôle réseau : on ne publie que des flux qui répondent vraiment.
+    print("\n\n  Contrôle des flux (une requête par flux) :", flush=True)
+    all_urls = [u for c in out for u in c["streams"]]
+    alive = set(probe_streams(all_urls))
+    before = len(out)
+    for c in out:
+        c["streams"] = [u for u in c["streams"] if u in alive]
+    out = [c for c in out if c["streams"]]
+    print(f"✅ {len(alive)}/{len(all_urls)} flux répondent · "
+          f"{before - len(out)} chaînes sans flux vivant retirées")
 
     out.sort(key=lambda c: c["name"].lower())
 
