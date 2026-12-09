@@ -1,0 +1,16 @@
+# Node / Firebase CLI
+node_modules/
+package-lock.json
+.firebase/
+
+# Python
+__pycache__/
+*.pyc
+
+# Builds / logs
+*.log
+.DS_Store
+
+# Données optionales (le catalogue est reconstruit via les scripts *.py)
+# Pour un dépôt léger, on peut exclure les gros JSON — mais ils sont
+# le catalogue final. À conserver si vous voulez un dépôt auto-hébergeable.

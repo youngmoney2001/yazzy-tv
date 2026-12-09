@@ -1,0 +1,610 @@
+#!/usr/bin/env python3
+"""
+Yazzy TV — Générateur de la bibliothèque 100 % GRATUITE.
+
+Sources (toutes sans abonnement API payant) :
+  - Internet Archive  → films, séries, musique (domaine public, jouables)
+  - AniList (GraphQL) → animés, mangas (clé GRATUITE, CORS *)
+  - Jikan (API proxy AniList) → animés, mangas (fallback AniList, même base)
+  - Kitsu (API)       → animés, mangas (recroûtement 3e source)
+  - iTunes Search API → podcasts (RSS gratuits)
+  - TheSportsDB       → matchs toutes ligues (clé publique GRATUITE 123)
+
+Sortie : content.json (films, series, anime, manga, podcasts, musique, matchs_sportsdb)
+"""
+import json
+import re
+import time
+import html
+import urllib.request
+import urllib.parse
+
+UA = "YazzyTV/1.0"
+OUT = "content.json"
+TIMEOUT = 30
+
+
+def fetch_json(url, accept="application/json", retries=2, delay=1.5):
+    for i in range(retries + 1):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "User-Agent": UA,
+                    "Accept": accept,
+                    "Referer": "https://yazzy.tv/",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except Exception as e:
+            if i < retries:
+                time.sleep(delay)
+            else:
+                print(f"  ! échec {url[:70]}... ({e})")
+                return None
+
+
+def clean_desc(value):
+    if not value:
+        return ""
+    if isinstance(value, list):
+        value = " ".join(str(v) for v in value)
+    value = re.sub(r"<[^>]+>", "", str(value))
+    value = html.unescape(value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+# ============================================================ FILMS (2 dépôts)
+def load_films():
+    out = []
+    seen = set()
+    # Dépôt 1 : Internet Archive (movies.json)
+    try:
+        with open("movies.json", encoding="utf-8") as f:
+            data = json.load(f)
+        for m in data.get("movies", []):
+            out.append({
+                "id": m["id"],
+                "title": m["title"],
+                "year": m.get("year"),
+                "duration": m.get("duration"),
+                "description": clean_desc(m.get("description", "")),
+                "poster": m.get("poster"),
+                "url": m["videoUrl"],
+                "playable": True,
+                "source": "Internet Archive (domaine public)",
+            })
+    except Exception as e:
+        print(f"  ! films archive : {e}")
+    # Dépôt 2 : Wikimedia Commons (commons.json)
+    try:
+        with open("commons.json", encoding="utf-8") as f:
+            data = json.load(f)
+        for m in data.get("movies", []):
+            if m["title"].lower() in seen:
+                continue
+            seen.add(m["title"].lower())
+            out.append({
+                "id": m["id"],
+                "title": m["title"],
+                "year": None,
+                "duration": None,
+                "description": clean_desc(m.get("description", "")),
+                "poster": m.get("poster"),
+                "url": m["url"],
+                "playable": True,
+                "source": "Wikimedia Commons (domaine public)",
+            })
+    except Exception as e:
+        print(f"  ! films commons : {e}")
+    # Dépôt 3 : PeerTube (peertube.json)
+    try:
+        with open("peertube.json", encoding="utf-8") as f:
+            data = json.load(f)
+        for m in data.get("movies", []):
+            if m["title"].lower() in seen:
+                continue
+            seen.add(m["title"].lower())
+            out.append({
+                "id": m["id"],
+                "title": m["title"],
+                "year": m.get("year"),
+                "duration": (m.get("duration", 0) // 60) if m.get("duration") else None,
+                "description": clean_desc(m.get("description", "")),
+                "poster": m.get("poster"),
+                "url": m["url"],
+                "playable": True,
+                "source": "PeerTube (dépôt libre)",
+            })
+    except Exception as e:
+        print(f"  ! films peertube : {e}")
+    print(f"  Films : {len(out)} (Internet Archive + Wikimedia + PeerTube)")
+    return out
+
+
+# ============================================================ SÉRIES (Internet Archive)
+def search_archive_series():
+    """Recherche les séries/collections TV jouables sur Internet Archive."""
+    queries = [
+        'mediatype:movies AND subject:television AND downloads:[100 TO *]',
+        'mediatype:movies AND collection:classic_tv',
+        'mediatype:movies AND collection:television',
+        'mediatype:movies AND (subject:"TV series" OR subject:"television series")',
+        'mediatype:movies AND subject:television AND year:[1950 TO 1985]',
+        'mediatype:movies AND collection:opensource_movies AND subject:television',
+        'mediatype:movies AND subject:"educational film" AND year:[1950 TO 1980]',
+    ]
+    out = []
+    seen = set()
+    for q in queries:
+        url = ("https://archive.org/advancedsearch.php?q=" + urllib.parse.quote(q)
+               + "&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description"
+               + "&fl[]=downloads&rows=40&output=json&sort[]=downloads+desc&sort[]=year+desc")
+        d = fetch_json(url)
+        if not d or not d.get("response", {}).get("docs"):
+            continue
+        for doc in d["response"]["docs"]:
+            iid = doc.get("identifier")
+            if iid and iid not in seen:
+                seen.add(iid)
+                out.append({
+                    "id": iid,
+                    "title": doc.get("title", iid),
+                    "year": doc.get("year"),
+                })
+    return out
+
+
+def archive_item(identifier):
+    d = fetch_json(f"https://archive.org/metadata/{identifier}")
+    if not d or not d.get("metadata"):
+        return None
+    md = d.get("metadata", {})
+    vfile = None
+    best = 0
+    for f in d.get("files", []):
+        name = f.get("name", "")
+        if not name.lower().endswith((".mp4", ".m4v", ".webm")):
+            continue
+        # tout fichier vidéo mp4/webm est accepté (archive.org est jouable)
+        length = float(f.get("length") or 0)
+        if length > best and length <= 200:  # max ~3h20min, filtrer les malformés
+            best = length
+            vfile = name
+    if not vfile:
+        return None
+    return {
+        "id": identifier,
+        "title": md.get("title", identifier),
+        "year": md.get("year"),
+        "duration": None,
+        "description": clean_desc(md.get("description", "")),
+        "poster": f"https://archive.org/services/img/{identifier}",
+        "url": f"https://archive.org/download/{identifier}/{vfile}",
+        "playable": True,
+        "source": "Internet Archive (domaine public)",
+    }
+
+
+def build_series():
+    print("[Séries] Internet Archive…")
+    out = []
+    seen_titles = set()
+    for cand in search_archive_series()[:40]:
+        item = archive_item(cand["id"])
+        if item and len(item.get("title", "")) > 8:
+            t = item["title"].lower()
+            if t in seen_titles:
+                continue
+            seen_titles.add(t)
+            out.append(item)
+            time.sleep(0.6)
+    print(f"  Séries : {len(out)}")
+    return out
+
+
+# ============================================================ ANILIST
+def anilist(query, per_page, kind):
+    """kind = ANIME ou MANGA. Requêtes validées (GraphQL équilibré)."""
+    if kind == "ANIME":
+        body = (
+            '{Page(page:1,perPage:' + str(per_page) + '){media(type:ANIME,search:"'
+            + query + '",sort:SCORE_DESC){id idMal title{romaji} coverImage{large} '
+            "episodes format startDate{year} status studios{nodes{name}} averageScore description}}}"
+        )
+    else:
+        body = (
+            '{Page(page:1,perPage:' + str(per_page) + '){media(type:MANGA,search:"'
+            + query + '",sort:SCORE_DESC){id idMal title{romaji} coverImage{large} '
+            "format startDate{year} status averageScore description}}}"
+        )
+    payload = json.dumps({"query": body}).encode("utf-8")
+    req = urllib.request.Request(
+        "https://graphql.anilist.co",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": UA,
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        return data.get("data", {}).get("Page", {}).get("media", [])
+    except Exception as e:
+        print(f"  ! AniList {kind} : {e}")
+        return []
+
+
+# ============================================================ JIKAN (proxy AniList)
+def jikan(query, kind, limit=25):
+    """Jikan v4 = proxy AniList. Si le réseau bloque, retourne [] (fallback AniList).
+    Timeout court (8 s) pour ne pas bloquer le build."""
+    if kind == "anime":
+        url = f"https://api.jikan.moe/v4/anime?q={urllib.parse.quote(query)}&limit={limit}&order_by=score&sort=desc"
+    else:
+        url = f"https://api.jikan.moe/v4/manga?q={urllib.parse.quote(query)}&limit={limit}&order_by=score&sort=desc"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": UA, "Accept": "application/json", "Referer": "https://yazzy.tv/"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:  # fail fast
+            d = json.loads(r.read().decode("utf-8", "replace"))
+    except Exception:
+        return []  # réseau bloqué → AniList est la même base
+    out = []
+    for m in d.get("data", []):
+        st = m.get("studios") or []
+        out.append({
+            "title": m.get("title", ""),
+            "episodes": m.get("episodes") if kind == "anime" else None,
+            "year": (m.get("aired") or {}).get("from", "")[:4] or None,
+            "studio": ", ".join(s.get("name") for s in st[:1]) or None,
+            "cover": ((m.get("images") or {}).get("webp") or {}).get("large")
+                     or ((m.get("images") or {}).get("jpg") or {}).get("large"),
+        })
+    return out
+
+
+# ============================================================ KITSU (3e source recoupement)
+def kitsu(kind, limit=25, page=1):
+    sort = "popularityRank"
+    url = (f"https://kitsu.io/api/edge/{kind}?page%5Blimit%5D={limit}&page%5Bnumber%5D={page}"
+           f"&sort={sort}")
+    d = fetch_json(url, accept="application/vnd.api+json")
+    if not d:
+        return []
+    out = []
+    for m in d.get("data", []):
+        att = m.get("attributes", {})
+        titles = att.get("titles", {})
+        out.append({
+            "title": titles.get("en") or titles.get("fr") or att.get("slug"),
+            "episodes": att.get("episodeCount"),
+            "year": att.get("startDate", "")[:4] or None,
+            "cover": (att.get("coverImage") or {}).get("original"),
+        })
+    return out
+
+
+def normalize_title(t):
+    t = (t or "").lower().strip()
+    t = re.sub(r"[^a-z0-9]+", "", t)
+    return t
+
+
+def merge_anime(items):
+    """Recoupement 3 sources (AniList + Jikan + Kitsu) : déduper par titre,
+    garder le plus d'infos."""
+    merged = {}
+    for src, items_src in items.items():
+        for it in items_src:
+            key = normalize_title(it.get("title"))
+            if not key:
+                continue
+            if key not in merged:
+                merged[key] = {
+                    "title": it.get("title"),
+                    "episodes": it.get("episodes"),
+                    "year": it.get("year"),
+                    "studio": it.get("studio"),
+                    "cover": it.get("cover"),
+                    "description": it.get("description") or "",
+                    "score": it.get("score"),
+                    "status": it.get("status"),
+                    "format": it.get("format"),
+                    "_sources": [src],
+                }
+            else:
+                cur = merged[key]
+                if src not in cur["_sources"]:
+                    cur["_sources"].append(src)
+                for field in ("episodes", "year", "studio", "cover",
+                              "description", "score", "status", "format"):
+                    if (cur.get(field) in (None, "", 0)) and it.get(field):
+                        cur[field] = it[field]
+    return list(merged.values())
+
+
+def build_anime_manga():
+    print("[Animés/Mangas] 3 sources : AniList + Jikan + Kitsu…")
+    # --- ANIMES : AniList (principal) ---
+    queries = ["action", "adventure", "drama", "fantasy", "sci fi", "comedy",
+               "mystery", "romance", "thriller", "horror", "slice of life",
+               "supernatural", "sports", "music", "mecha", "isekai",
+               "detective", "school", "psychological", "ecchi"]
+    ani_items = []
+    for q in queries:
+        for m in anilist(q, 6, "ANIME"):
+            ani_items.append({
+                "title": m.get("title", {}).get("romaji") or m.get("title"),
+                "episodes": m.get("episodes"),
+                "year": (m.get("startDate") or {}).get("year"),
+                "studio": ", ".join(s["name"] for s in (m.get("studios") or {}).get("nodes", [])[:1]) or None,
+                "cover": (m.get("coverImage") or {}).get("large"),
+                "description": m.get("description") or "",
+                "score": m.get("averageScore"),
+                "status": m.get("status"),
+                "format": m.get("format"),
+            })
+        time.sleep(0.8)
+    # Page 2 pour élargir encore
+    for q in ["action", "drama", "fantasy", "adventure", "romance"]:
+        body = ('{Page(page:2,perPage:6){media(type:ANIME,search:"' + q +
+                '",sort:SCORE_DESC){id idMal title{romaji} coverImage{large} '
+                "episodes format startDate{year} status studios{nodes{name}} averageScore description}}}}")
+        payload = json.dumps({"query": body}).encode("utf-8")
+        req = urllib.request.Request("https://graphql.anilist.co", data=payload,
+                                     headers={"Content-Type": "application/json",
+                                              "User-Agent": UA, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                data = json.loads(r.read().decode("utf-8", "replace"))
+            for m in data.get("data", {}).get("Page", {}).get("media", []):
+                ani_items.append({
+                    "title": m.get("title", {}).get("romaji") or m.get("title"),
+                    "episodes": m.get("episodes"),
+                    "year": (m.get("startDate") or {}).get("year"),
+                    "studio": ", ".join(s["name"] for s in (m.get("studios") or {}).get("nodes", [])[:1]) or None,
+                    "cover": (m.get("coverImage") or {}).get("large"),
+                })
+        except Exception as e:
+            print(f"  ! AniList page2 {q} : {e}")
+        time.sleep(0.8)
+    # --- JIKAN (fallback / recoupement) ---
+    jk_items = []
+    for q in ["action", "drama", "fantasy", "adventure", "comedy"]:
+        for m in jikan(q, "anime", limit=10):
+            jk_items.append(m)
+        time.sleep(0.5)
+    # --- KITSU (recroûtement) ---
+    kt_items = []
+    for p in range(1, 4):
+        kt_items.extend(kitsu("anime", limit=25, page=p))
+        time.sleep(0.5)
+
+    merged_anime = merge_anime({
+        "AniList": ani_items,
+        "Jikan": jk_items,
+        "Kitsu": kt_items,
+    })
+    # trier : priorité aux animés en cours/populaires, limiter
+    merged_anime.sort(key=lambda a: (a.get("episodes") or 0), reverse=True)
+    anime = []
+    for m in merged_anime[:80]:
+        anime.append({
+            "id": f"anime-{abs(hash(m['title'])) % 100000}",
+            "title": m["title"],
+            "episodes": m.get("episodes"),
+            "year": m.get("year"),
+            "studio": m.get("studio"),
+            "format": m.get("format"),
+            "status": m.get("status"),
+            "score": m.get("score"),
+            "description": clean_desc(m.get("description", "")),
+            "poster": m.get("cover"),
+            "url": None,
+            "playable": False,
+            "source": " / ".join(m.get("_sources", ["AniList"])),
+        })
+    print(f"  Animés : {len(anime)}")
+
+    # --- MANGA : AniList + Jikan + Kitsu ---
+    mq = ["action", "drama", "fantasy", "adventure", "romance", "comedy",
+          "mystery", "horror", "supernatural", "slice of life", "sports"]
+    ma_items = []
+    for q in mq:
+        for m in anilist(q, 4, "MANGA"):
+            ma_items.append({
+                "title": m.get("title", {}).get("romaji") or m.get("title"),
+                "year": (m.get("startDate") or {}).get("year"),
+                "cover": (m.get("coverImage") or {}).get("large"),
+                "format": m.get("format"),
+                "description": m.get("description") or "",
+                "score": m.get("averageScore"),
+                "status": m.get("status"),
+            })
+        time.sleep(0.9)
+    mk_items = []
+    for q in ["action", "drama", "fantasy", "romance", "adventure"]:
+        for m in jikan(q, "manga", limit=10):
+            mk_items.append(m)
+        time.sleep(0.5)
+    mkt_items = []
+    for p in range(1, 4):
+        mkt_items.extend(kitsu("manga", limit=25, page=p))
+        time.sleep(0.5)
+
+    merged_manga = merge_anime({
+        "AniList": ma_items,
+        "Jikan": mk_items,
+        "Kitsu": mkt_items,
+    })
+    manga = []
+    for m in merged_manga[:70]:
+        manga.append({
+            "id": f"manga-{abs(hash(m['title'])) % 100000}",
+            "title": m["title"],
+            "year": m.get("year"),
+            "format": m.get("format"),
+            "status": m.get("status"),
+            "score": m.get("score"),
+            "description": clean_desc(m.get("description", "")),
+            "poster": m.get("cover"),
+            "url": None,
+            "playable": False,
+            "source": " / ".join(m.get("_sources", ["AniList"])),
+        })
+    print(f"  Mangas : {len(manga)}")
+    return anime, manga
+
+
+# ============================================================ PODCASTS (iTunes)
+def build_podcasts():
+    print("[Podcasts] iTunes Search API…")
+    out = []
+    seen = set()
+    # iTunes exige un terme de recherche (media=podcast seul ne retourne rien)
+    terms = ["news", "technology", "society", "comedy", "true crime", "history",
+             "sports", "culture", "science", "politics", "interviews", "music"]
+    for term in terms:
+        if len(out) >= 40:
+            break
+        url = ("https://itunes.apple.com/search?media=podcast&limit=40"
+               f"&term={urllib.parse.quote(term)}")
+        d = fetch_json(url)
+        if not d or not d.get("results"):
+            continue
+        for item in d["results"]:
+            name = item.get("trackName", "")
+            if not name or name in seen or not item.get("feedUrl"):
+                continue
+            seen.add(name)
+            out.append({
+                "id": f"pod-{abs(hash(item['feedUrl'])) % 100000}",
+                "title": name,
+                "author": item.get("artistName"),
+                "description": clean_desc(item.get("description", ""))[:180],
+                "poster": item.get("artworkUrl600") or item.get("artworkUrl100"),
+                "url": item["feedUrl"],
+                "playable": True,
+                "source": "Podcast (RSS gratuit)",
+            })
+    print(f"  Podcasts : {len(out)}")
+    return out[:40]
+
+
+# ============================================================ MUSIQUE (Internet Archive)
+def archive_audio():
+    q = 'mediatype:audio AND (collection:"live_music" OR collection:"audio_music" OR subject:"music")'
+    url = ("https://archive.org/advancedsearch.php?q=" + urllib.parse.quote(q)
+           + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=year"
+           + "&fl%5B%5D=downloads&rows=60&output=json&sort%5B%5D=downloads+desc")
+    d = fetch_json(url)
+    if not d or not d.get("response", {}).get("docs"):
+        return []
+    return d["response"]["docs"]
+
+
+def build_music():
+    print("[Musique] Internet Archive audio…")
+    out = []
+    for doc in archive_audio()[:35]:
+        ident = doc["identifier"]
+        md = fetch_json(f"https://archive.org/metadata/{ident}")
+        if not md or not md.get("metadata"):
+            continue
+        meta = md["metadata"]
+        mp3 = None
+        for f in md.get("files", []):
+            fmt = (f.get("format") or "").upper()
+            if fmt in ("MP3", "VBR MP3") and f.get("name", "").lower().endswith(".mp3"):
+                mp3 = f["name"]
+                break
+        if not mp3:
+            continue
+        out.append({
+            "id": ident,
+            "title": meta.get("title", ident),
+            "year": meta.get("year"),
+            "author": meta.get("creator") if isinstance(meta.get("creator"), str) else None,
+            "description": clean_desc(meta.get("description", ""))[:180],
+            "poster": f"https://archive.org/services/img/{ident}",
+            "url": f"https://archive.org/download/{ident}/{mp3}",
+            "playable": True,
+            "source": "Internet Archive (musique libre)",
+        })
+        time.sleep(0.7)
+    print(f"  Musique : {len(out)}")
+    return out[:30]
+
+
+# ============================================================ SPORTS (TheSportsDB)
+def build_matches_sportsdb():
+    print("[Matchs] TheSportsDB (gratuit)…")
+    leagues = {
+        "4328": "Premier League", "4346": "Ligue 1", "4341": "Ligue des Champions",
+        "4380": "La Liga", "4351": "Serie A", "4356": "Bundesliga",
+        "4426": "Ligue des Nations", "4391": "Europa League",
+    }
+    out = []
+    for lid, name in leagues.items():
+        d = fetch_json(f"https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id={lid}")
+        if not d or not d.get("events"):
+            continue
+        for e in d["events"]:
+            if not e.get("strHomeTeam") or not e.get("strAwayTeam"):
+                continue
+            out.append({
+                "id": f"ts-{e.get('idEvent', '')}",
+                "home": e.get("strHomeTeam"),
+                "away": e.get("strAwayTeam"),
+                "competition": name,
+                "homeLogo": e.get("strHomeBadge"),
+                "awayLogo": e.get("strAwayBadge"),
+                "venue": e.get("strVenue"),
+                "date": e.get("dateEvent"),
+                "time": e.get("strTime"),
+                "playable": False,
+                "source": "TheSportsDB (gratuit)",
+            })
+        time.sleep(1.2)
+    print(f"  Matchs TheSportsDB : {len(out)}")
+    return out
+
+
+# ============================================================ MAIN
+def main():
+    content = {}
+    content["films"] = load_films()
+    content["series"] = build_series()
+    content["anime"], content["manga"] = build_anime_manga()
+    content["podcasts"] = build_podcasts()
+    content["musique"] = build_music()
+    content["matchs_sportsdb"] = build_matches_sportsdb()
+
+    total = sum(len(content[k]) for k in
+                ["films", "series", "anime", "manga", "podcasts", "musique"])
+    content["generated"] = {
+        "updated": time.strftime("%Y-%m-%d %H:%M"),
+        "sources": ["Internet Archive", "Wikimedia Commons", "PeerTube",
+                    "AniList", "Jikan", "Kitsu",
+                    "iTunes Search API", "TheSportsDB"],
+        "total_items": total,
+        "note": "Toutes les sources sont GRATUITES (sans abonnement API payant). "
+                "Seuls les contenus reels sont affiches comme jouables.",
+    }
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(content, f, ensure_ascii=False, indent=2)
+    print("\n=== Bibliotheque 100 % gratuite ===")
+    for k in ["films", "series", "anime", "manga", "podcasts", "musique", "matchs_sportsdb"]:
+        print(f"  {k} : {len(content[k])}")
+    print(f"  TOTAL contenus : {total}")
+    print(f"  Ecrit dans {OUT}")
+
+
+if __name__ == "__main__":
+    main()

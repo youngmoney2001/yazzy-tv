@@ -1,0 +1,42 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.git/**",
+      "**/node_modules/**",
+      "**/__pycache__/**",
+      "*.py",
+      "Dockerfile",
+      "docker-compose.yml",
+      "README*"
+    ],
+    "rewrites": [
+      {
+        "source": "/stream/**",
+        "function": "streamProxy"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.json",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=3600" }
+        ]
+      },
+      {
+        "source": "**/*.js",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=86400" }
+        ]
+      }
+    ]
+  },
+  "functions": {
+    "source": "functions",
+    "ignore": [
+      "**/node_modules/**",
+      "**/.git/**"
+    ]
+  }
+}

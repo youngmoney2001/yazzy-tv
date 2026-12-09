@@ -1,0 +1,10 @@
+services:
+  yazzy-tv:
+    build: .
+    container_name: yazzy-tv
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    volumes:
+      # Monter les données pour pouvoir les rafraîchir sans rebuild
+      - ./data:/app/data:ro

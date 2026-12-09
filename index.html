@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yazzy TV — Chaînes TV en direct & Guide des programmes</title>
+<link rel="stylesheet" href="fa/css/all.min.css">
+<style>
+  /* ============ CHARTRE : bleu / blanc / noir ============ */
+  :root {
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --blue-deep: #1e3a8a;
+    --blue-soft: rgba(37, 99, 235, .15);
+    --white: #ffffff;
+    --off-white: #eef2ff;
+    --black: #000000;
+    --gray: #94a3b8;
+    --gray-dark: #1e293b;
+    --card: #0f172a;
+    --line: rgba(255, 255, 255, .09);
+    --shadow: 0 8px 30px rgba(0, 0, 0, .45);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--black);
+    color: var(--white);
+    line-height: 1.4;
+  }
+  ::-webkit-scrollbar { width: 100px; height: 100px; }
+  ::-webkit-scrollbar-track { background: #0b1220; }
+  ::-webkit-scrollbar-thumb { background: var(--gray-dark); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--blue-dark); }
+
+  /* ============ HEADER ============ */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(0, 0, 0, .85);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    max-width: 1500px; margin: 0 auto; padding: 0 20px;
+    display: flex; align-items: center; gap: 18px; height: 64px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; text-decoration: none; }
+  .logo-mark {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; color: var(--white);
+    box-shadow: 0 4px 18px rgba(37, 99, 235, .5);
+  }
+  .logo-text { font-size: 20px; font-weight: 800; letter-spacing: .5px; }
+  .logo-text span { color: var(--blue); }
+  .search-wrap { flex: 1; max-width: 520px; position: relative; }
+  .search-wrap input {
+    width: 100%; padding: 11px 16px 11px 44px;
+    border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); color: var(--white); font-size: 14px;
+    outline: none; transition: border .2s, box-shadow .2s;
+  }
+  .search-wrap input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .search-wrap input::placeholder { color: var(--gray); }
+  .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--gray); }
+  .header-actions { display: flex; gap: 10px; margin-left: auto; }
+  .btn {
+    border: none; cursor: pointer; border-radius: 10px;
+    padding: 10px 18px; font-size: 14px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: transform .12s, box-shadow .2s, background .2s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--blue); color: var(--white); }
+  .btn-primary:hover { background: var(--blue-dark); box-shadow: 0 6px 20px rgba(37, 99, 235, .5); }
+  .btn-ghost { background: transparent; color: var(--white); border: 1px solid var(--line); }
+  .btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* ============ NAVIGATION HAUTE (style PrimeVideo / Crunchyroll) ============ */
+  .topnav {
+    border-top: 1px solid var(--line);
+    background: rgba(0, 0, 0, .55);
+    backdrop-filter: blur(10px);
+  }
+  .topnav-inner {
+    max-width: 1500px; margin: 0 auto; padding: 0 20px;
+    display: flex; align-items: center; gap: 4px; height: 50px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .topnav-inner::-webkit-scrollbar { display: none; }
+  .topnav-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--gray); text-decoration: none; font-size: 14px; font-weight: 600;
+    padding: 8px 16px; border-radius: 10px; white-space: nowrap;
+    transition: color .15s, background .15s; flex-shrink: 0;
+  }
+  .topnav-link i { font-size: 13px; }
+  .topnav-link:hover { color: var(--white); background: rgba(255, 255, 255, .06); }
+  .topnav-link.active { color: var(--white); background: var(--blue-soft); }
+  .topnav-link.active i { color: var(--blue); }
+  .topnav-spacer { flex: 1; }
+  .topnav-badge {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    font-size: 12px; font-weight: 700; color: var(--blue);
+    background: var(--blue-soft); padding: 6px 12px; border-radius: 999px;
+  }
+  .topnav-badge i { color: #22c55e; font-size: 8px; }
+
+  /* ============ SECTION HEADERS (style MyCanal) ============ */
+  .section-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 800; letter-spacing: -.01em;
+    margin-bottom: 18px;
+  }
+  .section-title::before {
+    content: ""; width: 4px; height: 22px; border-radius: 2px;
+    background: linear-gradient(var(--blue), var(--blue-deep));
+    flex-shrink: 0;
+  }
+  .section-title .fire { color: #f97316; margin-left: 2px; }
+
+  /* ============ CARDS UNIFIEES (hover lift, style Crunchyroll) ============ */
+  .movie-card {
+    position: relative; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; overflow: hidden; cursor: pointer;
+    transition: transform .18s, box-shadow .2s, border-color .2s;
+  }
+  .movie-card:hover {
+    transform: translateY(-6px); border-color: var(--blue);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .6), 0 0 0 1px rgba(37, 99, 235, .35);
+  }
+  .movie-card .movie-poster {
+    position: relative; aspect-ratio: 2/3; overflow: hidden; background: #0b1220;
+  }
+  .movie-card .movie-poster img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .35s;
+  }
+  .movie-card:hover .movie-poster img { transform: scale(1.06); }
+  .score-badge {
+    position: absolute; top: 8px; right: 8px;
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(0, 0, 0, .78); color: #fbbf24;
+    padding: 3px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; letter-spacing: .02em;
+    border: 1px solid rgba(251, 191, 36, .4);
+    backdrop-filter: blur(4px);
+  }
+  .score-badge i { font-size: 10px; }
+  .score-badge i.fa-fire { color: #f97316; }
+  .movie-card .movie-body { padding: 11px 12px 13px; }
+
+  /* ============ HERO ============ */
+  .hero {
+    position: relative; height: 460px; overflow: hidden;
+    display: flex; align-items: flex-end;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--blue-deep), var(--black) 65%), var(--black);
+    z-index: 0;
+  }
+  .hero-bg::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 25% 35%, rgba(37, 99, 235, .45), transparent 45%),
+      radial-gradient(circle at 75% 60%, rgba(37, 99, 235, .25), transparent 45%),
+      linear-gradient(to top, var(--black) 4%, transparent 55%);
+  }
+  .hero-noise {
+    position: absolute; inset: 0; z-index: 1; opacity: .06;
+    background-image: repeating-linear-gradient(0deg, var(--white) 0 1px, transparent 1px 4px);
+    pointer-events: none;
+  }
+  .hero-content {
+    position: relative; z-index: 2;
+    max-width: 1500px; width: 100%; margin: 0 auto; padding: 30px 20px 44px;
+    display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap;
+  }
+  .hero-logo {
+    width: 140px; height: 140px; border-radius: 20px; object-fit: contain;
+    background: rgba(255, 255, 255, .95);
+    box-shadow: var(--shadow); flex-shrink: 0;
+  }
+  .hero-info { flex: 1; min-width: 260px; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--blue); color: var(--white);
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .hero-name {
+    font-size: 46px; font-weight: 900; letter-spacing: -.8px; line-height: 1.05;
+    background: linear-gradient(120deg, var(--white) 30%, var(--off-white));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 2px 30px rgba(0, 0, 0, .4);
+  }
+  .hero-country { color: var(--gray); font-size: 15px; margin-top: 4px; display: flex; align-items: center; gap: 7px; }
+  .hero-program {
+    margin-top: 14px; font-size: 15px; color: var(--off-white);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .hero-program b { color: var(--blue); font-weight: 600; }
+  .hero-program .hot { color: var(--blue); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+  .hero-play {
+    background: var(--white); color: var(--black);
+    font-size: 16px; padding: 14px 34px; border-radius: 12px;
+    border: none; cursor: pointer; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 10px;
+    transition: transform .12s, box-shadow .2s;
+  }
+  .hero-play:hover { transform: scale(1.05); box-shadow: 0 8px 26px rgba(255, 255, 255, .25); }
+  .hero-surprise {
+    background: transparent; color: var(--white);
+    border: 2px solid rgba(255, 255, 255, .35);
+    font-size: 15px; padding: 13px 26px; border-radius: 12px; cursor: pointer;
+    font-weight: 600; transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .hero-surprise:hover { border-color: var(--blue); background: var(--blue-soft); }
+
+  /* ============ À LA UNE — PROGRAMMES CHAUDS ============ */
+  /* ============ MATCHS À LA UNE — AFFICHES ============ */
+  .matchs-section {
+    max-width: 1500px; margin: 0 auto; padding: 24px 20px 8px;
+  }
+  .matchs-date { color: var(--gray); font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .match-grid {
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  }
+  .match-card {
+    position: relative; border-radius: 18px; overflow: hidden; cursor: pointer;
+    min-height: 170px; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--blue-deep), #0a1020 60%, #050810);
+    border: 1px solid var(--line);
+    transition: transform .15s, box-shadow .2s, border-color .2s;
+  }
+  .match-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--blue); }
+  .match-card::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 15%, rgba(37, 99, 235, .35), transparent 55%);
+    pointer-events: none;
+  }
+  .match-card > * { position: relative; z-index: 1; }
+  .match-comp {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+    background: var(--blue); color: var(--white);
+    font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 999px;
+  }
+  .match-comp.alt { background: rgba(255, 255, 255, .12); border: 1px solid var(--blue); }
+  .match-teams { text-align: center; }
+  .match-team {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 17px; font-weight: 800; letter-spacing: -.3px;
+  }
+  .match-team.b { margin-top: 2px; }
+  .match-logo {
+    width: 38px; height: 38px; object-fit: contain; flex-shrink: 0;
+    background: rgba(255, 255, 255, .9); border-radius: 8px; padding: 2px;
+  }
+  .match-logo-ph {
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--gray); font-size: 16px;
+  }
+  .match-vs { color: var(--blue); font-size: 13px; font-weight: 700; margin: 6px 0; letter-spacing: 1px; }
+  .match-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--gray);
+    border-top: 1px solid var(--line); padding-top: 10px;
+  }
+  .match-channel { display: flex; align-items: center; gap: 6px; overflow: hidden; flex-wrap: wrap; }
+  .match-ch {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line);
+    padding: 2px 7px; border-radius: 6px; font-size: 11px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .play-dot { color: #22c55e; font-size: 6px; }
+  .match-card.pay { opacity: .92; }
+  .match-card.pay .match-comp { background: rgba(255, 255, 255, .12); border: 1px solid var(--blue); }
+  .match-badge.pay { background: #7c2d12; }
+  .match-badge {
+    background: var(--blue); color: var(--white);
+    font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 6px; white-space: nowrap; flex-shrink: 0;
+  }
+  .match-badge.soon { background: rgba(0, 0, 0, .6); border: 1px solid var(--blue); color: var(--white); }
+  .match-empty {
+    grid-column: 1 / -1; text-align: center; color: var(--gray);
+    padding: 30px 20px; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+
+  .featured {
+    max-width: 1500px; margin: 0 auto; padding: 28px 20px 8px;
+  }
+  .hot-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .hot-tab {
+    background: var(--card); border: 1px solid var(--line); color: var(--gray);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .hot-tab:hover { border-color: var(--blue); color: var(--white); }
+  .hot-tab.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
+  .hot-pause {
+    margin-left: auto; background: var(--card); border: 1px solid var(--line);
+    color: var(--white); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+    font-size: 13px; transition: all .15s; flex-shrink: 0;
+  }
+  .hot-pause:hover { border-color: var(--blue); color: var(--blue); }
+  .hot-scroll {
+    overflow: hidden; position: relative;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  }
+  .hot-track {
+    display: flex; gap: 14px; width: max-content;
+    animation: hot-scroll 55s linear infinite;
+  }
+  .hot-scroll:hover .hot-track { animation-play-state: paused; }
+  .hot-track.paused { animation-play-state: paused; }
+  @keyframes hot-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ============ RANGES « TENDANCES » (style PrimeVideo) ============ */
+  .trends-section {
+    max-width: 1500px; margin: 0 auto; padding: 8px 20px 28px;
+  }
+  .trends-rows { display: flex; flex-direction: column; gap: 26px; }
+  .lib-trends-wrap { padding: 4px 0 8px; }
+  .lib-trends-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 700; color: var(--gray);
+    margin-bottom: 14px; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .lib-trends-title .fire { color: var(--blue); }
+  .trend-row { position: relative; }
+  .trend-row-head {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 17px; font-weight: 800; letter-spacing: -.01em;
+    margin-bottom: 12px;
+  }
+  .trend-row-head::before {
+    content: ""; width: 4px; height: 18px; border-radius: 2px;
+    background: linear-gradient(var(--blue), var(--blue-deep)); flex-shrink: 0;
+  }
+  .trend-row-head .ico { color: var(--blue); font-size: 15px; }
+  .trend-row-head .count {
+    color: var(--gray); font-size: 12px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--line);
+    padding: 2px 9px; border-radius: 999px;
+  }
+  .trend-scroll {
+    overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent);
+    padding-bottom: 6px;
+  }
+  .trend-scroll::-webkit-scrollbar { height: 6px; }
+  .trend-scroll::-webkit-scrollbar-thumb { background: var(--gray-dark); border-radius: 3px; }
+  .trend-track {
+    display: flex; gap: 14px; width: max-content; padding-right: 4px;
+  }
+  .trend-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(15, 23, 42, .92); border: 1px solid var(--line);
+    color: var(--white); cursor: pointer; font-size: 14px; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, border-color .15s, opacity .15s;
+    box-shadow: var(--shadow);
+  }
+  .trend-nav:hover { background: var(--blue); border-color: var(--blue); }
+  .trend-nav.prev { left: -10px; }
+  .trend-nav.next { right: -10px; }
+  .trend-nav.hidden { opacity: 0; pointer-events: none; }
+  .hidden { display: none !important; }
+  /* Carte compacte pour les rangs */
+  .trend-card {
+    position: relative; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; cursor: pointer; flex-shrink: 0;
+    width: 168px;
+    transition: transform .15s, box-shadow .2s, border-color .2s;
+  }
+  .trend-card:hover {
+    transform: translateY(-5px); border-color: var(--blue);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .55), 0 0 0 1px rgba(37, 99, 235, .35);
+  }
+  .trend-card .tc-poster {
+    position: relative; aspect-ratio: 2/3; overflow: hidden; background: #0b1220;
+  }
+  .trend-card .tc-poster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s; }
+  .trend-card:hover .tc-poster img { transform: scale(1.07); }
+  .trend-card .tc-body { padding: 9px 10px 11px; }
+  .trend-card .tc-title {
+    font-size: 13px; font-weight: 700; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  .trend-card .tc-meta {
+    font-size: 11px; color: var(--gray); margin-top: 3px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .trend-card .tc-play {
+    position: absolute; bottom: 9px; right: 9px;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--blue); color: var(--white);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; opacity: 0; transform: translateY(6px);
+    transition: opacity .18s, transform .18s;
+  }
+  .trend-card:hover .tc-play { opacity: 1; transform: translateY(0); }
+  .hot-card {
+    background: linear-gradient(160deg, #14213d, var(--card));
+    border: 1px solid var(--line); border-radius: 16px;
+    overflow: hidden; cursor: pointer; position: relative;
+    transition: transform .15s, box-shadow .2s, border-color .2s;
+  }
+  .hot-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--blue); }
+  .hot-card-top {
+    height: 92px; display: flex; align-items: center; justify-content: center;
+    background: rgba(37, 99, 235, .12);
+  }
+  .hot-card-top img { max-height: 58px; max-width: 82%; object-fit: contain; }
+  .hot-badge {
+    position: absolute; top: 10px; left: 10px;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--blue); color: var(--white);
+    font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 999px;
+  }
+  .hot-badge.soon { background: rgba(0, 0, 0, .75); border: 1px solid var(--blue); }
+  .hot-body { padding: 12px 14px 14px; }
+  .hot-cat {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--blue); font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px;
+  }
+  .hot-title {
+    font-size: 15px; font-weight: 700;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hot-channel {
+    margin-top: 5px; font-size: 12px; color: var(--gray);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hot-empty {
+    width: 100%; text-align: center; color: var(--gray);
+    padding: 40px 20px; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+
+  /* ============ CINÉMA — FILMS GRATUITS ============ */
+  .cinema-section {
+    max-width: 1500px; margin: 0 auto; padding: 28px 20px 8px;
+  }
+  .cinema-bar {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .cinema-count { color: var(--gray); font-size: 13px; }
+  .lib-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .lib-tab {
+    background: var(--card); border: 1px solid var(--line); color: var(--gray);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .lib-tab:hover { border-color: var(--blue); color: var(--white); }
+  .lib-tab.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
+  .lib-badge {
+    display: inline-flex; align-items: center; gap: 4px; margin-left: auto;
+    background: var(--blue-soft); color: var(--blue); border-radius: 999px;
+    padding: 2px 8px; font-size: 11px; font-weight: 700;
+  }
+  .lib-search-wrap {
+    position: relative; margin-bottom: 16px;
+  }
+  .lib-search-input {
+    width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; color: var(--white); font-size: 14px;
+    padding: 12px 40px 12px 42px; transition: border-color .15s, box-shadow .15s;
+  }
+  .lib-search-input::placeholder { color: var(--gray-dim); }
+  .lib-search-input:focus {
+    outline: none; border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .18);
+  }
+  .lib-search-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--gray); font-size: 14px; pointer-events: none;
+  }
+  .lib-search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--gray); cursor: pointer;
+    font-size: 14px; padding: 6px; border-radius: 8px; display: none;
+  }
+  .lib-search-clear:hover { color: var(--white); background: var(--line); }
+  .lib-search-clear.show { display: block; }
+  .lib-results-bar {
+    color: var(--gray); font-size: 13px; margin-bottom: 14px; min-height: 18px;
+  }
+  .lib-results-bar b { color: var(--blue); }
+  .lib-results-bar .cat-pill {
+    display: inline-block; background: var(--blue-soft); color: var(--blue);
+    border-radius: 999px; padding: 1px 8px; margin: 2px 2px; font-size: 11px;
+    font-weight: 600;
+  }
+  .lib-cat-tag {
+    display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em;
+    color: var(--blue); text-transform: uppercase; margin-bottom: 6px;
+    opacity: .85;
+  }
+  .lib-info-note {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--gray-dim); font-size: 12px; font-weight: 600;
+    padding: 6px 10px; border-radius: 8px; background: rgba(148,163,184,.08);
+    cursor: pointer;
+  }
+  .lib-info-note i { color: var(--gray); font-size: 13px; }
+  .cinema-bar .spacer { flex: 1; }
+  .fb-config-btn {
+    background: var(--card); border: 1px solid var(--line); color: var(--gray);
+    border-radius: 10px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; transition: all .15s;
+  }
+  .fb-config-btn:hover { border-color: var(--blue); color: var(--white); }
+  .fb-config-btn.on { border-color: #22c55e; color: #22c55e; }
+  .movie-grid {
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .movie-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; cursor: pointer; position: relative;
+    transition: transform .15s, box-shadow .2s, border-color .2s;
+  }
+  .movie-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--blue); }
+  .movie-poster {
+    aspect-ratio: 2 / 3; background: linear-gradient(160deg, #152033, #0b1220);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .movie-poster img { width: 100%; height: 100%; object-fit: cover; }
+  .movie-poster .no-poster { color: var(--gray); font-size: 13px; text-align: center; padding: 20px; }
+  .movie-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(34, 197, 94, .9); color: #04180c;
+    font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    padding: 4px 8px; border-radius: 6px;
+  }
+  .movie-body { padding: 12px 14px 14px; }
+  .movie-title { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .movie-desc {
+    font-size: 12px; color: var(--gray); line-height: 1.45; margin-top: 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .movie-meta { font-size: 12px; color: var(--gray); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+
+  /* ============ MODAL SESSION STREAMING ============ */
+  .session-modal {
+    position: fixed; inset: 0; z-index: 1100;
+    background: rgba(0, 0, 0, .92); backdrop-filter: blur(6px);
+    display: none; flex-direction: column;
+  }
+  .session-modal.open { display: flex; }
+  .session-top {
+    padding: 14px 20px; display: flex; align-items: center; gap: 14px;
+    border-bottom: 1px solid var(--line); flex-shrink: 0;
+  }
+  .session-title { flex: 1; min-width: 0; }
+  .session-title h2 { font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .session-title .sub { font-size: 12px; color: var(--gray); display: flex; align-items: center; gap: 6px; }
+  .session-body {
+    flex: 1; overflow: hidden; display: grid; grid-template-columns: 1fr 320px;
+    max-width: 1500px; width: 100%; margin: 0 auto;
+  }
+  .session-player-zone { position: relative; background: #000; display: flex; min-height: 0; }
+  .session-player-zone video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .session-player-msg {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(0, 0, 0, .75); color: var(--white); font-size: 13px;
+    padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line);
+    opacity: 0; transition: opacity .4s; pointer-events: none; max-width: 90%; text-align: center;
+  }
+  .session-player-msg.show { opacity: 1; }
+  .session-panel {
+    background: #050810; border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .session-panel-head {
+    padding: 16px 18px; border-bottom: 1px solid var(--line);
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--gray);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .session-panel-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+  .session-field { margin-bottom: 16px; }
+  .session-field label { display: block; font-size: 12px; color: var(--gray); margin-bottom: 6px; }
+  .session-code-box {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .session-code {
+    flex: 1; font-size: 16px; font-weight: 700; letter-spacing: 1.5px; color: var(--blue);
+    font-variant-numeric: tabular-nums;
+  }
+  .session-input {
+    width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--white); font-size: 13px; outline: none;
+  }
+  .session-input:focus { border-color: var(--blue); }
+  .session-members { display: flex; flex-direction: column; gap: 8px; }
+  .session-member {
+    display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+    background: rgba(255, 255, 255, .03); border-radius: 8px; font-size: 13px;
+  }
+  .session-member .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+  .session-member.host .dot { background: var(--blue); }
+  .info-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .info-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--blue-soft); color: var(--blue);
+    border: 1px solid rgba(37, 99, 235, .3);
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .info-badge i { font-size: 11px; }
+  .info-synopsis { margin-bottom: 14px; }
+  .info-synopsis h4 {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; color: var(--white);
+    margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em;
+  }
+  .info-synopsis h4 i { color: var(--blue); font-size: 12px; }
+  .info-synopsis p { font-size: 14px; color: var(--off-white); line-height: 1.6; }
+  .info-synopsis p.muted { color: var(--gray); }
+  .info-source {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--gray);
+    padding-top: 10px; border-top: 1px solid var(--line);
+  }
+  .info-source i { color: var(--blue); }
+  .session-status {
+    font-size: 12px; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;
+    background: var(--blue-soft); border-left: 3px solid var(--blue);
+  }
+  .session-status.fb { background: rgba(34, 197, 94, .12); border-left-color: #22c55e; }
+  .session-status.local { background: rgba(245, 158, 11, .12); border-left-color: #f59e0b; }
+  .session-dl {
+    display: inline-flex; align-items: center; gap: 7px; margin-top: 10px;
+    background: var(--card); border: 1px solid var(--line); color: var(--white);
+    border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; text-decoration: none;
+    transition: all .15s;
+  }
+  .session-dl:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* ============ CONFIG FIREABASE ============ */
+  .fb-modal {
+    position: fixed; inset: 0; z-index: 1200;
+    background: rgba(0, 0, 0, .92); backdrop-filter: blur(6px);
+    display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+  }
+  .fb-modal.open { display: flex; }
+  .fb-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 26px; max-width: 560px; width: 100%;
+  }
+  .fb-card h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .fb-card .desc { color: var(--gray); font-size: 13px; margin-bottom: 18px; line-height: 1.5; }
+  .fb-card textarea {
+    width: 100%; min-height: 120px; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #050810; color: var(--white); font-size: 13px; font-family: ui-monospace, monospace;
+    outline: none; resize: vertical;
+  }
+  .fb-card textarea:focus { border-color: var(--blue); }
+  .fb-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .fb-status { font-size: 12px; margin-top: 12px; padding: 8px 10px; border-radius: 8px; }
+  .fb-status.ok { background: rgba(34, 197, 94, .12); color: #22c55e; }
+  .fb-status.err { background: rgba(239, 68, 68, .12); color: #ef4444; }
+
+  /* ============ FILTRES ============ */
+  .filters-bar {
+    max-width: 1500px; margin: 0 auto; padding: 22px 20px 6px;
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    background: var(--card); border: 1px solid var(--line); color: var(--gray);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--blue); color: var(--white); }
+  .chip.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
+  .select-wrap {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0 12px; display: flex; align-items: center;
+  }
+  .select-wrap select {
+    background: transparent; color: var(--white); border: none; outline: none;
+    padding: 9px 6px; font-size: 14px; cursor: pointer;
+  }
+  .select-wrap select option { background: var(--card); color: var(--white); }
+  .filters-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .count-badge { color: var(--gray); font-size: 13px; }
+
+  /* ============ GRILLE ============ */
+  .grid {
+    max-width: 1500px; margin: 0 auto; padding: 16px 20px 60px;
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    overflow: hidden; cursor: pointer; position: relative;
+    transition: transform .15s, box-shadow .2s, border-color .2s;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--blue); }
+  .card-logo {
+    height: 108px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #152033, #0b1220);
+  }
+  .card-logo img { max-height: 72px; max-width: 88%; object-fit: contain; opacity: .95; }
+  .card-logo .no-logo { color: var(--gray); font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .fav-btn {
+    position: absolute; top: 10px; right: 10px; z-index: 2;
+    background: rgba(0, 0, 0, .6); border: none; border-radius: 10px;
+    width: 34px; height: 34px; font-size: 14px; cursor: pointer;
+    color: var(--gray); transition: color .15s;
+  }
+  .fav-btn.on { color: var(--blue); }
+  .fav-btn:hover { color: var(--white); }
+  .hot-live-badge {
+    position: absolute; top: 10px; left: 10px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--blue); color: var(--white);
+    font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    padding: 5px 9px; border-radius: 999px;
+  }
+  .card-body { padding: 12px 14px 14px; }
+  .card-name {
+    font-size: 15px; font-weight: 700;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card-country { font-size: 12px; color: var(--gray); margin-top: 2px; display: flex; align-items: center; gap: 5px; }
+  .card-program {
+    margin-top: 8px; font-size: 12px; color: var(--off-white);
+    background: var(--blue-soft); border-left: 3px solid var(--blue);
+    padding: 6px 10px; border-radius: 6px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card-program .epg-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--blue); margin-right: 6px; vertical-align: 1px;
+  }
+  .no-results {
+    grid-column: 1 / -1; text-align: center; color: var(--gray);
+    padding: 80px 20px; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+
+  /* ============ MODAL LECTEUR ============ */
+  .modal {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0, 0, 0, .92); backdrop-filter: blur(6px);
+    display: none; flex-direction: column;
+  }
+  .modal.open { display: flex; }
+  .modal-top {
+    padding: 14px 20px; display: flex; align-items: center; gap: 14px;
+    border-bottom: 1px solid var(--line); flex-shrink: 0;
+  }
+  .modal-logo { width: 46px; height: 46px; border-radius: 10px; object-fit: contain; background: #fff; }
+  .modal-title { flex: 1; min-width: 0; }
+  .modal-title h2 { font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modal-title .sub { font-size: 12px; color: var(--gray); display: flex; align-items: center; gap: 6px; }
+  .modal-top .btn { flex-shrink: 0; }
+  .modal-body {
+    flex: 1; overflow: hidden; display: flex; flex-direction: column;
+    max-width: 1500px; width: 100%; margin: 0 auto;
+  }
+  .player-zone { flex: 1; position: relative; background: #000; min-height: 0; display: flex; }
+  .player-zone video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .player-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, .6); cursor: pointer; transition: opacity .3s;
+  }
+  .player-overlay.hidden { opacity: 0; pointer-events: none; }
+  .player-overlay .big-play {
+    width: 84px; height: 84px; border-radius: 50%;
+    background: var(--blue); display: flex; align-items: center; justify-content: center;
+    font-size: 32px; color: var(--white);
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, .6); animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .5); }
+    70% { box-shadow: 0 0 0 22px rgba(37, 99, 235, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  }
+  .player-msg {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(0, 0, 0, .75); color: var(--white); font-size: 13px;
+    padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line);
+    opacity: 0; transition: opacity .4s; pointer-events: none; max-width: 90%;
+    text-align: center;
+  }
+  .player-msg.show { opacity: 1; }
+  .player-controls {
+    display: flex; gap: 10px; padding: 14px 20px; flex-shrink: 0;
+    border-top: 1px solid var(--line); flex-wrap: wrap; align-items: center;
+  }
+  .ctrl-btn {
+    background: var(--card); border: 1px solid var(--line); color: var(--white);
+    border-radius: 10px; padding: 10px 18px; font-size: 14px; cursor: pointer;
+    font-weight: 600; transition: all .15s; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .ctrl-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .ctrl-btn.primary { background: var(--blue); border-color: var(--blue); }
+  .ctrl-btn.primary:hover { background: var(--blue-dark); color: var(--white); }
+  .ctrl-spacer { flex: 1; }
+
+  /* ============ GUIDE DES PROGRAMMES ============ */
+  .epg-panel {
+    max-height: 280px; overflow: auto; flex-shrink: 0;
+    border-top: 1px solid var(--line); background: #050810;
+  }
+  .epg-head {
+    position: sticky; top: 0; background: #0a0f1a; z-index: 2;
+    padding: 12px 20px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--gray);
+  }
+  .epg-head .today { color: var(--blue); }
+  .epg-list { display: flex; padding: 8px 20px 14px; flex-direction: column; gap: 6px; }
+  .epg-item {
+    display: flex; gap: 14px; padding: 9px 12px; border-radius: 8px;
+    background: rgba(255, 255, 255, .03); border-left: 3px solid transparent;
+    transition: all .15s;
+  }
+  .epg-item:hover { background: var(--blue-soft); border-left-color: var(--blue); }
+  .epg-time {
+    font-size: 12px; color: var(--gray); font-variant-numeric: tabular-nums;
+    min-width: 110px; flex-shrink: 0;
+  }
+  .epg-item.now .epg-time { color: var(--blue); font-weight: 700; }
+  .epg-title { font-size: 13px; }
+  .epg-item.now { background: var(--blue-soft); border-left-color: var(--blue); }
+  .epg-item.now .epg-title { font-weight: 700; }
+
+  /* ============ MODE TV (plein écran) ============ */
+  .tv-hud {
+    position: absolute; inset: 0; z-index: 5;
+    opacity: 0; transition: opacity .4s; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, .45), transparent 25%, transparent 60%, rgba(0, 0, 0, .75));
+  }
+  .tv-hud.show { opacity: 1; pointer-events: auto; }
+  .tv-top {
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 26px 40px; display: flex; align-items: center; gap: 16px;
+  }
+  .tv-logo { width: 56px; height: 56px; border-radius: 12px; object-fit: contain; background: #fff; }
+  .tv-name { font-size: 30px; font-weight: 800; }
+  .tv-program-now { font-size: 16px; color: var(--off-white); margin-top: 2px; display: flex; align-items: center; gap: 7px; }
+  .tv-program-now b { color: var(--blue); }
+  .tv-channel-count { margin-left: auto; color: var(--gray); font-size: 14px; }
+  .tv-nav {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 14px; align-items: center;
+  }
+  .tv-zap {
+    width: 74px; height: 74px; border-radius: 50%;
+    background: var(--blue); border: none; cursor: pointer;
+    font-size: 24px; color: var(--white);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .tv-zap:hover { background: var(--blue-dark); transform: scale(1.08); }
+  .tv-zap:active { transform: scale(.92); }
+  .tv-label { color: var(--gray); font-size: 13px; text-align: center; margin-top: 8px; }
+  .tv-close {
+    position: absolute; top: 26px; right: 40px;
+    background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25);
+    color: var(--white); border-radius: 10px; padding: 10px 20px;
+    cursor: pointer; font-size: 14px; font-weight: 600;
+  }
+  .tv-close:hover { background: rgba(255, 255, 255, .2); }
+
+  footer {
+    text-align: center; color: var(--gray); font-size: 13px;
+    padding: 30px 20px 40px; border-top: 1px solid var(--line);
+  }
+  footer b { color: var(--blue); }
+  footer a { color: var(--blue); }
+
+  @media (max-width: 640px) {
+    .hero { height: 380px; }
+    .hero-name { font-size: 28px; }
+    .hero-logo { width: 96px; height: 96px; }
+    .tv-name { font-size: 22px; }
+    .tv-top { padding: 18px; }
+    .tv-nav { bottom: 20px; }
+    .tv-zap { width: 62px; height: 62px; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#top">
+      <span class="logo-mark"><i class="fa-solid fa-tower-broadcast"></i></span>
+      <span class="logo-text">Yazzy<span> TV</span></span>
+    </a>
+    <div class="search-wrap">
+      <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+      <input id="search" type="search" placeholder="Rechercher une chaîne (Ex : France 24, Balafon TV)…" autocomplete="off">
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="favToggle" title="Afficher/masquer les favoris"><i class="fa-regular fa-star"></i> Favoris</button>
+      <button class="btn btn-primary" id="tvMode" title="Mode TV plein écran"><i class="fa-solid fa-tv"></i> Mode TV</button>
+    </div>
+  </div>
+  <nav class="topnav" id="topnav">
+    <div class="topnav-inner">
+      <a class="topnav-link active" href="#top" data-sec="top"><i class="fa-solid fa-tower-broadcast"></i> À la une</a>
+      <a class="topnav-link" href="#matchs" data-sec="matchs"><i class="fa-solid fa-futball"></i> Matchs</a>
+      <a class="topnav-link" href="#programmes" data-sec="programmes"><i class="fa-solid fa-fire"></i> Programmes</a>
+      <a class="topnav-link" href="#trends" data-sec="trends"><i class="fa-solid fa-chart-line"></i> Tendances</a>
+      <a class="topnav-link" href="#chaines" data-sec="chaines"><i class="fa-solid fa-tv"></i> Chaînes</a>
+      <a class="topnav-link" href="#bibliotheque" data-sec="bibliotheque"><i class="fa-solid fa-books"></i> Bibliothèque</a>
+      <span class="topnav-spacer"></span>
+      <span class="topnav-badge"><i class="fa-solid fa-circle"></i> 100 % gratuit</span>
+    </div>
+  </nav>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-bg"></div>
+  <div class="hero-noise"></div>
+  <div class="hero-content">
+    <img class="hero-logo" id="heroLogo" alt="" onerror="this.style.display='none'">
+    <div class="hero-info">
+      <span class="hero-tag"><i class="fa-solid fa-star"></i> Chaîne à la une</span>
+      <h1 class="hero-name" id="heroName"></h1>
+      <div class="hero-country" id="heroCountry"></div>
+      <div class="hero-program" id="heroProgram"></div>
+    </div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="hero-play" id="heroPlay"><i class="fa-solid fa-play"></i> Regarder</button>
+      <button class="hero-surprise" id="heroSurprise"><i class="fa-solid fa-shuffle"></i> Chaîne surprise</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MATCHS À LA UNE : AFFICHES ============ -->
+<section class="matchs-section" id="matchs">
+  <div class="section-title">
+    <i class="fa-solid fa-futball fire"></i> Matchs à la une
+    <span class="matchs-date" id="matchsDate"></span>
+  </div>
+  <div class="match-grid" id="matchGrid"></div>
+</section>
+
+<!-- ============ À LA UNE : PROGRAMMES CHAUDS ============ -->
+<section class="featured" id="programmes">
+  <div class="section-title">
+    <i class="fa-solid fa-fire fire"></i> À la une — Programmes chauds
+    <button class="hot-pause" id="hotPause" title="Suspendre / reprendre le défilement"><i class="fa-solid fa-pause"></i></button>
+  </div>
+  <div class="hot-tabs" id="hotTabs"></div>
+  <div class="hot-scroll" id="hotScroll">
+    <div class="hot-track" id="hotTrack"></div>
+  </div>
+</section>
+
+<!-- ============ TENDANCES : RANGES HORIZONTAUX (style PrimeVideo) ============ -->
+<section class="trends-section" id="trends">
+  <div class="section-title">
+    <i class="fa-solid fa-chart-line fire"></i> Tendances — Découvertes 100 % gratuites
+  </div>
+  <div class="trends-rows" id="trendsRows"></div>
+</section>
+
+<div class="filters-bar">
+  <div class="chips" id="catChips"></div>
+  <div class="filters-right">
+    <div class="select-wrap">
+      <select id="countrySel"><option value="">Tous les pays</option></select>
+    </div>
+    <div class="select-wrap">
+      <select id="sortSel">
+        <option value="name">Nom (A–Z)</option>
+        <option value="country">Pays</option>
+        <option value="epg">Chaînes avec guide</option>
+        <option value="random">Aléatoire</option>
+      </select>
+    </div>
+    <button class="btn btn-ghost" id="resetFilters" style="padding:8px 14px; font-size:13px;"><i class="fa-solid fa-xmark"></i> Réinitialiser</button>
+    <span class="count-badge" id="countBadge"></span>
+  </div>
+</div>
+
+<main class="grid" id="grid"></main>
+
+<!-- ============ BIBLIOTHÈQUE — TOUT 100 % GRATUIT ============ -->
+<section class="cinema-section" id="bibliotheque">
+  <div class="cinema-bar">
+    <div class="section-title" style="margin:0;"><i class="fa-solid fa-books fire"></i> Bibliothèque — Films, séries, animés, mangas, podcasts, musique (100 % gratuit)</div>
+    <span class="cinema-count" id="movieCount"></span>
+    <div class="spacer"></div>
+    <button class="fb-config-btn" id="fbConfigBtn"><i class="fa-solid fa-bolt"></i> Firebase : désactivé</button>
+  </div>
+  <div class="lib-tabs" id="libTabs">
+    <button class="lib-tab active" data-lib="films"><i class="fa-solid fa-film"></i> Films</button>
+    <button class="lib-tab" data-lib="series"><i class="fa-solid fa-tv"></i> Séries</button>
+    <button class="lib-tab" data-lib="anime"><i class="fa-solid fa-dragon"></i> Animés</button>
+    <button class="lib-tab" data-lib="manga"><i class="fa-solid fa-book"></i> Mangas</button>
+    <button class="lib-tab" data-lib="podcasts"><i class="fa-solid fa-podcast"></i> Podcasts</button>
+    <button class="lib-tab" data-lib="musique"><i class="fa-solid fa-music"></i> Musique</button>
+  </div>
+  <div class="lib-search-wrap">
+    <i class="fa-solid fa-magnifying-glass lib-search-icon"></i>
+    <input type="text" id="libSearch" class="lib-search-input"
+           placeholder="Rechercher dans toute la bibliothèque (films, séries, animés, mangas, podcasts, musique)…"
+           autocomplete="off">
+    <button class="lib-search-clear" id="libSearchClear" title="Effacer"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="lib-results-bar" id="libResultsBar"></div>
+  <div class="lib-trends-wrap" id="libTrendsWrap">
+    <div class="lib-trends-title"><i class="fa-solid fa-sparkles fire"></i> Tendances & Nouveautés</div>
+    <div class="trends-rows" id="libTrendsRows"></div>
+  </div>
+  <div class="movie-grid" id="libGrid"></div>
+</section>
+
+<footer>
+  <b>Yazzy TV</b> — Portail TV gratuit basé sur les données <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> (licence CC0).
+  Plus de <b id="footCount"></b> chaînes mondiales en direct. Aucune inscription, aucun abonnement.
+</footer>
+
+<!-- ============ MODAL LECTEUR + GUIDE ============ -->
+<div class="modal" id="modal">
+  <div class="modal-top">
+    <img class="modal-logo" id="modalLogo" alt="" onerror="this.style.display='none'">
+    <div class="modal-title">
+      <h2 id="modalName"></h2>
+      <div class="sub" id="modalSub"></div>
+    </div>
+    <button class="btn btn-ghost" id="modalFav" title="Favori"><i class="fa-regular fa-star"></i></button>
+    <button class="btn btn-primary" id="modalTv"><i class="fa-solid fa-tv"></i> Mode TV</button>
+    <button class="btn btn-ghost" id="modalClose" title="Fermer (Échap)"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="modal-body">
+    <div class="player-zone" id="playerZone">
+      <video id="player" controls playsinline></video>
+      <div class="player-overlay" id="playerOverlay"><div class="big-play"><i class="fa-solid fa-play"></i></div></div>
+      <div class="player-msg" id="playerMsg"></div>
+      <!-- Mode TV : HUD plein écran -->
+      <div class="tv-hud" id="tvHud">
+        <div class="tv-top">
+          <img class="tv-logo" id="tvLogo" alt="" onerror="this.style.display='none'">
+          <div>
+            <div class="tv-name" id="tvName"></div>
+            <div class="tv-program-now" id="tvProgram"></div>
+          </div>
+          <span class="tv-channel-count" id="tvCount"></span>
+          <button class="tv-close" id="tvClose"><i class="fa-solid fa-xmark"></i> Quitter le mode TV</button>
+        </div>
+        <div class="tv-nav">
+          <button class="tv-zap" id="tvPrev" title="Précédent (Gauche)"><i class="fa-solid fa-backward-step"></i></button>
+          <button class="tv-zap" id="tvNext" title="Suivant (Droite)"><i class="fa-solid fa-forward-step"></i></button>
+          <div class="tv-label">Zapping TV · Échap pour quitter</div>
+        </div>
+      </div>
+    </div>
+    <div class="player-controls">
+      <button class="ctrl-btn primary" id="playBtn"><i class="fa-solid fa-play"></i></button>
+      <button class="ctrl-btn" id="prevBtn" title="Précédent"><i class="fa-solid fa-backward-step"></i> Chaîne précédente</button>
+      <button class="ctrl-btn" id="nextBtn" title="Suivant">Chaîne suivante <i class="fa-solid fa-forward-step"></i></button>
+      <button class="ctrl-btn" id="reloadBtn" title="Recharger la chaîne"><i class="fa-solid fa-rotate-right"></i> Recharger</button>
+      <div class="ctrl-spacer"></div>
+      <span class="count-badge" id="streamInfo"></span>
+    </div>
+    <div class="epg-panel">
+      <div class="epg-head">
+        <span><i class="fa-regular fa-calendar-days"></i> Guide des programmes</span>
+        <span class="today" id="epgDate"></span>
+      </div>
+      <div class="epg-list" id="epgList">
+        <div style="padding:18px 20px; color:var(--gray); font-size:13px;">Guide disponible après le démarrage du lecteur.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <script src="firebase-app-compat.js"></script>
+  <script src="firebase-firestore-compat.js"></script>
+<script src="hls.min.js"></script>
+<script>
+"use strict";
+
+const $ = s => document.querySelector(s);
+const favKey = "yazzy_tv_favs";
+let favs = JSON.parse(localStorage.getItem(favKey) || "[]");
+
+const state = {
+  channels: [], countries: {}, categories: {}, epg: {}, hot: { programs: [] },
+  q: "", cat: "", country: "", sort: "name", favOnly: false,
+  heroId: "", currentIdx: -1, currentFiltered: [],
+  hotTab: "all",
+};
+
+/* ---------- Chargement ---------- */
+Promise.all([
+  fetch("data.json").then(r => r.json()),
+  fetch("epg.json").then(r => r.json()).catch(() => ({})),
+  fetch("hot.json").then(r => r.json()).catch(() => ({ programs: [], matches: [] })),
+  fetch("matchs.json").then(r => r.json()).catch(() => ({ events: [] })),
+  fetch("content.json").then(r => r.json()).catch(() => ({})),
+]).then(([data, epg, hot, matchs, content]) => {
+  state.channels = data.channels;
+  state.countries = data.countries;
+  state.categories = data.categories;
+  state.epg = epg || {};
+  state.hot = hot || { programs: [], matches: [] };
+  state.matchs = ((matchs && matchs.events) || []).concat((content && content.matchs_sportsdb) || []);
+  state.content = content || {};
+  $("#footCount").textContent = state.channels.length.toLocaleString();
+  // Chaque rendu est isolé : une erreur dans une fonction n'empêche pas les autres
+  const safe = (label, fn) => { try { fn(); } catch (e) { console.warn(label, e); } };
+  safe("buildFilters", buildFilters);
+  safe("buildHotTabs", buildHotTabs);
+  safe("renderMatchs", renderMatchs);
+  safe("renderHot", renderHot);
+  safe("renderHero", () => renderHero(randomChannel(state.channels)));
+  safe("applyFilters", applyFilters);
+  safe("initLibrary", initLibrary);
+}).catch(err => {
+  $("#grid").innerHTML = `<div class="no-results"><i class="fa-regular fa-face-meh"></i> Impossible de charger les données. Vérifiez que le serveur tourne.</div>`;
+});
+
+/* ---------- Outils ---------- */
+function flagHtml(code) {
+  const c = (code || "").toLowerCase();
+  if (c && /^[a-z]{2}$/.test(c)) return `<i class="fa-brands fa-flag-${c}"></i>`;
+  return `<i class="fa-solid fa-globe"></i>`;
+}
+
+function escapeHtml(s) {
+  if (s === null || s === undefined) return "";
+  if (Array.isArray(s)) s = s.join(" / ");
+  else if (typeof s !== "string") s = String(s);
+  return s.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function currentProgram(c) {
+  const progs = state.epg[c.id];
+  if (!progs) return null;
+  const now = Math.floor(Date.now() / 1000);
+  return progs.find(p => p[0] <= now && now < p[1]) || progs.find(p => p[0] > now) || null;
+}
+
+function fmtTime(ts) {
+  return new Date(ts * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
+/* ---------- À la une : matchs (affiches) ---------- */
+function renderMatchs() {
+  const grid = $("#matchGrid");
+  const dateEl = $("#matchsDate");
+  const now = Math.floor(Date.now() / 1000);
+  let events = state.matchs.slice();
+  // Ligue des Champions d'abord, puis football, puis en cours d'abord, puis par heure
+  events.sort((a, b) => {
+    const ca = (a.competition || "").toLowerCase();
+    const cb = (b.competition || "").toLowerCase();
+    const uclA = ca.includes("champions") ? 0 : 1;
+    const uclB = cb.includes("champions") ? 0 : 1;
+    const liveA = a.start && a.start / 1000 <= now;
+    const liveB = b.start && b.start / 1000 <= now;
+    if (liveA !== liveB) return liveA ? -1 : 1;
+    if (uclA !== uclB) return uclA - uclB;
+    return (a.start || 0) - (b.start || 0);
+  });
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  dateEl.textContent = today;
+  if (!events.length) {
+    grid.innerHTML = `<div class="match-empty"><i class="fa-regular fa-futball"></i> Aucun match en direct ou à venir dans le guide pour le moment.</div>`;
+    return;
+  }
+  grid.innerHTML = events.slice(0, 16).map((m, i) => {
+    const start = m.start ? m.start / 1000 : 0;
+    const live = start && start <= now;
+    const comp = m.competition || "Match";
+    const ucl = comp.toLowerCase().includes("champions");
+    const compCls = ucl ? "" : "alt";
+    const chs = (m.channels && m.channels.length)
+      ? m.channels.slice(0, 2).map(c => `<span class="match-ch">${escapeHtml(c.name)}${c.playable ? '<i class="fa-solid fa-circle play-dot"></i>' : ''}</span>`).join("")
+      : `<span class="match-ch">Diffusion à confirmer</span>`;
+    const badge = m.playable
+      ? (live ? `<span class="match-badge"><i class="fa-solid fa-circle"></i> En direct</span>`
+              : `<span class="match-badge soon"><i class="fa-regular fa-clock"></i> À ${fmtTime(start)}</span>`)
+      : (live ? `<span class="match-badge pay"><i class="fa-solid fa-circle"></i> En direct · payant</span>`
+              : `<span class="match-badge soon"><i class="fa-regular fa-clock"></i> À ${fmtTime(start)}</span>`);
+    const logo = (src) => src
+      ? `<img class="match-logo" src="${src}" alt="" onerror="this.style.display='none'">`
+      : `<span class="match-logo match-logo-ph"><i class="fa-solid fa-futball"></i></span>`;
+    return `<div class="match-card ${m.playable ? "" : "pay"}" data-idx="${i}">
+      <span class="match-comp ${compCls}"><i class="fa-solid fa-futball"></i> ${escapeHtml(comp)}</span>
+      <div class="match-teams">
+        <div class="match-team a">${logo(m.homeLogo)}<span>${escapeHtml(m.homeShort)}</span></div>
+        <div class="match-vs">VS</div>
+        <div class="match-team b">${logo(m.awayLogo)}<span>${escapeHtml(m.awayShort)}</span></div>
+      </div>
+      <div class="match-foot">
+        <span class="match-channel">${chs}</span>
+        ${badge}
+      </div>
+    </div>`;
+  }).join("");
+  grid.querySelectorAll(".match-card").forEach(card =>
+    card.addEventListener("click", () => {
+      const m = state.matchs[parseInt(card.dataset.idx)];
+      if (!m) return;
+      if (m.playable && m.channels && m.channels.length) {
+        const ch = m.channels.find(c => c.playable);
+        if (ch) openChannelById(ch.ch);
+      } else {
+        showMsg(`${m.homeShort} vs ${m.awayShort} — diffusé sur ${(m.channels && m.channels[0]) ? m.channels[0].name : "chaîne payante"} (non disponible en direct gratuit sur Yazzy TV)`);
+      }
+    }));
+}
+
+/* ---------- À la une : programmes chauds ---------- */
+function buildHotTabs() {
+  const tabs = [
+    { id: "all", icon: "fa-solid fa-fire", label: "Tout" },
+    { id: "sport", icon: "fa-solid fa-futball", label: "Sport" },
+    { id: "film", icon: "fa-solid fa-film", label: "Films" },
+    { id: "kids", icon: "fa-solid fa-child", label: "Kids" },
+    { id: "info", icon: "fa-solid fa-newspaper", label: "Infos" },
+  ];
+  const wrap = $("#hotTabs");
+  wrap.innerHTML = "";
+  tabs.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "hot-tab" + (state.hotTab === t.id ? " active" : "");
+    b.innerHTML = `<i class="${t.icon}"></i> ${t.label}`;
+    b.addEventListener("click", () => { state.hotTab = t.id; updateHotTabs(); renderHot(); });
+    wrap.appendChild(b);
+  });
+}
+function updateHotTabs() {
+  const tabs = [
+    { id: "all" }, { id: "sport" }, { id: "film" }, { id: "kids" }, { id: "info" },
+  ];
+  document.querySelectorAll("#hotTabs .hot-tab").forEach((b, i) =>
+    b.classList.toggle("active", tabs[i].id === state.hotTab));
+}
+
+function renderHot() {
+  const track = $("#hotTrack");
+  const now = Math.floor(Date.now() / 1000);
+  let progs = state.hot.programs || [];
+  if (state.hotTab !== "all") {
+    progs = progs.filter(p => p.cat === state.hotTab);
+  }
+  // En cours d'abord, puis à venir
+  progs = progs.slice().sort((a, b) => {
+    const aNow = a.start <= now && now < a.stop;
+    const bNow = b.start <= now && now < b.stop;
+    if (aNow !== bNow) return aNow ? -1 : 1;
+    return a.start - b.start;
+  });
+  if (!progs.length) {
+    track.innerHTML = `<div class="hot-empty"><i class="fa-regular fa-face-meh"></i> Aucun programme chaud dans cette catégorie pour le moment.</div>`;
+    return;
+  }
+  const html = progs.slice(0, 24).map(p => {
+    const live = p.start <= now && now < p.stop;
+    const catIcon = p.cat === "sport" ? "fa-solid fa-futball"
+      : p.cat === "film" ? "fa-solid fa-film"
+      : p.cat === "kids" ? "fa-solid fa-child"
+      : "fa-solid fa-newspaper";
+    const badge = live
+      ? `<span class="hot-badge"><i class="fa-solid fa-circle"></i> En direct</span>`
+      : `<span class="hot-badge soon"><i class="fa-regular fa-clock"></i> À ${fmtTime(p.start)}</span>`;
+    const logo = p.logo
+      ? `<img src="${p.logo}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'no-logo',textContent:'Yazzy TV'}))">`
+      : `<div class="no-logo" style="color:var(--gray)">Yazzy TV</div>`;
+    return `<div class="hot-card" data-cid="${p.cid}">
+      ${badge}
+      <div class="hot-card-top">${logo}</div>
+      <div class="hot-body">
+        <div class="hot-cat"><i class="${catIcon}"></i> ${p.catLabel}</div>
+        <div class="hot-title">${escapeHtml(p.title)}</div>
+        <div class="hot-channel">${flagHtml(p.country)} ${escapeHtml(p.name)}</div>
+      </div>
+    </div>`;
+  }).join("");
+  // Doublé : défilement continu sans rupture
+  track.innerHTML = html + html;
+  // Clic sur une carte (délégation, fonctionne sur les clones)
+  track.onclick = e => {
+    const card = e.target.closest(".hot-card");
+    if (card) openChannelById(card.dataset.cid);
+  };
+}
+
+$("#hotPause").addEventListener("click", () => {
+  const track = $("#hotTrack");
+  const paused = track.classList.toggle("paused");
+  $("#hotPause i").className = paused ? "fa-solid fa-play" : "fa-solid fa-pause";
+});
+
+/* ---------- Filtres ---------- */
+function buildFilters() {
+  const chips = $("#catChips");
+  chips.innerHTML = "";
+  const all = document.createElement("button");
+  all.className = "chip active"; all.textContent = "Toutes"; all.dataset.cat = "";
+  all.addEventListener("click", () => { state.cat = ""; updateChips(); applyFilters(); });
+  chips.appendChild(all);
+  Object.entries(state.categories).sort((a, b) => a[1].localeCompare(b[1], "fr")).forEach(([id, name]) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = name; b.dataset.cat = id;
+    b.addEventListener("click", () => { state.cat = id; updateChips(); applyFilters(); });
+    chips.appendChild(b);
+  });
+  const cs = $("#countrySel");
+  Object.entries(state.countries).sort((a, b) => a[1].localeCompare(b[1], "fr"))
+    .forEach(([code, name]) => cs.add(new Option(name, code)));
+}
+function updateChips() {
+  document.querySelectorAll("#catChips .chip").forEach(c =>
+    c.classList.toggle("active", c.dataset.cat === state.cat));
+}
+
+function applyFilters() {
+  const q = state.q.trim().toLowerCase();
+  state.currentFiltered = state.channels.filter(c => {
+    if (state.favOnly && !favs.includes(c.id)) return false;
+    if (state.cat && !c.cats.includes(state.cat)) return false;
+    if (state.country && c.country !== state.country) return false;
+    if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const s = state.sort;
+  state.currentFiltered.sort((a, b) => {
+    if (s === "name") return a.name.localeCompare(b.name, "fr");
+    if (s === "country") return (a.country + a.name).localeCompare(b.country + b.name, "fr");
+    if (s === "epg") return (!!state.epg[b.id] - !!state.epg[a.id]) || a.name.localeCompare(b.name, "fr");
+    if (s === "random") return Math.random() - .5;
+    return 0;
+  });
+  renderGrid();
+  const n = state.currentFiltered.length;
+  $("#countBadge").textContent = `${n.toLocaleString()} chaîne${n > 1 ? "s" : ""} trouvée${n > 1 ? "s" : ""}`;
+}
+
+function renderGrid() {
+  const grid = $("#grid");
+  grid.innerHTML = "";
+  const list = state.currentFiltered;
+  if (!list.length) {
+    grid.innerHTML = `<div class="no-results"><i class="fa-regular fa-face-meh"></i> Aucune chaîne ne correspond. Essayez de modifier les filtres.</div>`;
+    return;
+  }
+  // Chaînes avec programme chaud en direct (pour les badges)
+  const hotNow = new Set();
+  const now = Math.floor(Date.now() / 1000);
+  (state.hot.programs || []).forEach(p => {
+    if (p.start <= now && now < p.stop) hotNow.add(p.cid);
+  });
+  for (let i = 0; i < list.length; i++) {
+    grid.appendChild(makeCard(list[i], i, hotNow));
+  }
+}
+
+function makeCard(c, idx, hotNow) {
+  const card = document.createElement("div");
+  card.className = "card";
+  const p = currentProgram(c);
+  const isHot = hotNow.has(c.id);
+  const hotBadge = isHot ? `<span class="hot-live-badge"><i class="fa-solid fa-fire"></i> Chaud</span>` : "";
+  card.innerHTML = `
+    ${hotBadge}
+    <div class="card-logo">
+      ${c.logo ? `<img src="${c.logo}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'no-logo',textContent:'Yazzy TV'}))">` : `<div class="no-logo"><i class="fa-solid fa-tv"></i> ${escapeHtml(c.name)}</div>`}
+    </div>
+    <button class="fav-btn ${favs.includes(c.id) ? "on" : ""}" title="Favori">
+      ${favs.includes(c.id) ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>'}
+    </button>
+    <div class="card-body">
+      <div class="card-name">${escapeHtml(c.name)}</div>
+      <div class="card-country">${flagHtml(c.country)} ${escapeHtml(c.country ? (state.countries[c.country] || c.country) : "International")}</div>
+      ${p ? `<div class="card-program"><span class="epg-dot"></span>${fmtTime(p[0])} · ${escapeHtml(p[2])}</div>` : ""}
+    </div>`;
+  card.addEventListener("click", () => openChannel(idx));
+  card.querySelector(".fav-btn").addEventListener("click", e => {
+    e.stopPropagation();
+    toggleFav(c.id);
+  });
+  return card;
+}
+
+/* ---------- HERO ---------- */
+function renderHero(c) {
+  state.heroId = c.id;
+  $("#heroName").textContent = c.name;
+  $("#heroCountry").innerHTML = c.country
+    ? `${flagHtml(c.country)} ${escapeHtml(state.countries[c.country] || c.country)}`
+    : `<i class="fa-solid fa-satellite-dish"></i> En direct · Diffusion mondiale`;
+  $("#heroLogo").src = c.logo;
+  const p = currentProgram(c);
+  // Programme chaud en cours sur la chaîne à la une ?
+  const hotNow = (state.hot.programs || []).find(hp => hp.cid === c.id && hp.start <= Math.floor(Date.now() / 1000) && Math.floor(Date.now() / 1000) < hp.stop);
+  if (hotNow) {
+    const catIcon = hotNow.cat === "sport" ? "fa-solid fa-futball"
+      : hotNow.cat === "film" ? "fa-solid fa-film"
+      : hotNow.cat === "kids" ? "fa-solid fa-child"
+      : "fa-solid fa-newspaper";
+    $("#heroProgram").innerHTML = `<span class="hot"><i class="fa-solid fa-fire"></i> Programme chaud</span> · <i class="${catIcon}"></i> ${escapeHtml(hotNow.title)}`;
+  } else if (p) {
+    $("#heroProgram").innerHTML = `<b>Au programme maintenant ·</b> ${fmtTime(p[0])} — ${escapeHtml(p[2])}`;
+  } else {
+    $("#heroProgram").innerHTML = `<b>En direct</b> · ${c.streams.length} flux disponible${c.streams.length > 1 ? "s" : ""}`;
+  }
+}
+function randomChannel(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+$("#heroPlay").addEventListener("click", () => {
+  const list = state.currentFiltered;
+  const i = list.findIndex(c => c.id === state.heroId);
+  openChannel(i >= 0 ? i : 0);
+});
+$("#heroSurprise").addEventListener("click", () => {
+  renderHero(randomChannel(state.currentFiltered.length ? state.currentFiltered : state.channels));
+});
+
+/* ---------- Favoris ---------- */
+function toggleFav(id) {
+  if (favs.includes(id)) { favs = favs.filter(x => x !== id); }
+  else { favs.push(id); }
+  localStorage.setItem(favKey, JSON.stringify(favs));
+  renderGrid();
+  applyFilters();
+  if (state.currentIdx >= 0) {
+    const c = state.currentFiltered[state.currentIdx];
+    if (c && c.id === id) $("#modalFav").innerHTML = favs.includes(id) ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>';
+  }
+}
+$("#favToggle").addEventListener("click", () => {
+  state.favOnly = !state.favOnly;
+  $("#favToggle").style.background = state.favOnly ? "var(--blue)" : "";
+  $("#favToggle").style.color = state.favOnly ? "#fff" : "";
+  applyFilters();
+});
+
+/* ---------- Filtres UI ---------- */
+let debounceT;
+$("#search").addEventListener("input", e => {
+  clearTimeout(debounceT);
+  debounceT = setTimeout(() => { state.q = e.target.value; applyFilters(); }, 180);
+});
+$("#countrySel").addEventListener("change", e => { state.country = e.target.value; applyFilters(); });
+$("#sortSel").addEventListener("change", e => { state.sort = e.target.value; applyFilters(); });
+$("#resetFilters").addEventListener("click", () => {
+  state.q = state.cat = state.country = ""; state.favOnly = false; state.sort = "name";
+  $("#search").value = ""; $("#countrySel").value = ""; $("#sortSel").value = "name";
+  $("#favToggle").style.background = ""; $("#favToggle").style.color = "";
+  updateChips(); applyFilters();
+});
+
+/* ---------- MODAL LECTEUR ---------- */
+const modal = $("#modal"), player = $("#player");
+let hls = null, msgTimer = null;
+
+function showMsg(text) {
+  const m = $("#playerMsg");
+  m.textContent = text;
+  m.classList.add("show");
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => m.classList.remove("show"), 3500);
+}
+
+function openChannelById(cid) {
+  const list = state.currentFiltered;
+  const i = list.findIndex(c => c.id === cid);
+  if (i >= 0) openChannel(i);
+  else {
+    const c = state.channels.find(c => c.id === cid);
+    if (c) {
+      state.currentFiltered = [c];
+      openChannel(0);
+    }
+  }
+}
+
+function openChannel(idx) {
+  if (idx < 0 || idx >= state.currentFiltered.length) idx = 0;
+  state.currentIdx = idx;
+  const c = state.currentFiltered[idx];
+  $("#modalName").textContent = c.name;
+  $("#modalSub").innerHTML = c.country
+    ? `${flagHtml(c.country)} ${escapeHtml(state.countries[c.country] || c.country)} · ${c.streams.length} flux`
+    : `${c.streams.length} flux`;
+  $("#modalLogo").src = c.logo || "";
+  if (!c.logo) $("#modalLogo").style.display = "none";
+  else $("#modalLogo").style.display = "";
+  $("#modalFav").innerHTML = favs.includes(c.id) ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>';
+  modal.classList.add("open");
+  renderEpg(c);
+  loadStream(c, 0);
+}
+
+function loadStream(c, streamIdx) {
+  if (hls) { try { hls.destroy(); } catch {} hls = null; }
+  player.removeAttribute("src");
+  player.load();
+  $("#streamInfo").textContent = `Flux ${streamIdx + 1}/${c.streams.length}`;
+  const url = c.streams[streamIdx];
+  // Tous les flux passent par le proxy local (CORS + User-Agent + même origine)
+  const proxied = "/stream/" + encodeURIComponent(url);
+  showMsg(`Lecture de ${c.name} (flux ${streamIdx + 1})`);
+
+  const onError = () => {
+    if (streamIdx + 1 < c.streams.length) {
+      showMsg(`Flux ${streamIdx + 1} indisponible : essai du flux suivant…`);
+      setTimeout(() => loadStream(c, streamIdx + 1), 600);
+    } else {
+      showMsg("Aucun flux n'est disponible pour cette chaîne (bloqué ou hors service).");
+      $("#playerOverlay").classList.remove("hidden");
+    }
+  };
+
+  player.onerror = onError;
+  if (window.Hls && Hls.isSupported() && url.includes(".m3u8")) {
+    hls = new Hls({ maxBufferLength: 30 });
+    hls.on(Hls.Events.ERROR, evt => { if (evt.fatal) onError(); });
+    hls.loadSource(proxied);
+    hls.attachMedia(player);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(() => {}));
+  } else if (url.includes(".m3u8")) {
+    player.src = proxied; // Safari & dérivés
+  } else {
+    player.src = proxied;
+    player.play().catch(() => {});
+  }
+}
+
+$("#playerOverlay").addEventListener("click", () => player.play().catch(() => {}));
+// Le gros bouton play disparaît dès que la vidéo démarre (bug corrigé)
+function syncPlayUI() {
+  const playing = !player.paused && !player.ended && player.readyState > 2;
+  $("#playerOverlay").classList.toggle("hidden", playing);
+  const icon = $("#playBtn i");
+  icon.className = playing ? "fa-solid fa-pause" : "fa-solid fa-play";
+  const bp = $("#playerOverlay .big-play i");
+  if (bp) bp.className = player.paused || player.ended ? "fa-solid fa-play" : "fa-solid fa-pause";
+}
+player.addEventListener("play", syncPlayUI);
+player.addEventListener("pause", syncPlayUI);
+player.addEventListener("ended", syncPlayUI);
+player.addEventListener("loadeddata", syncPlayUI);
+player.addEventListener("playing", syncPlayUI);
+$("#modalClose").addEventListener("click", closeModal);
+$("#modalFav").addEventListener("click", () => {
+  const c = state.currentFiltered[state.currentIdx];
+  if (!c) return;
+  if (favs.includes(c.id)) { favs = favs.filter(x => x !== c.id); }
+  else { favs.push(c.id); }
+  localStorage.setItem(favKey, JSON.stringify(favs));
+  $("#modalFav").innerHTML = favs.includes(c.id) ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>';
+  renderGrid();
+});
+$("#playBtn").addEventListener("click", () => {
+  const icon = $("#playBtn i");
+  if (player.paused) {
+    player.play().catch(() => {});
+    icon.className = "fa-solid fa-pause";
+  } else {
+    player.pause();
+    icon.className = "fa-solid fa-play";
+  }
+});
+$("#prevBtn").addEventListener("click", () => zap(-1));
+$("#nextBtn").addEventListener("click", () => zap(1));
+$("#reloadBtn").addEventListener("click", () => {
+  const c = state.currentFiltered[state.currentIdx];
+  if (c) loadStream(c, 0);
+});
+function zap(dir) {
+  const n = state.currentFiltered.length;
+  if (n < 2) return;
+  state.currentIdx = (state.currentIdx + dir + n) % n;
+  openChannel(state.currentIdx);
+}
+function closeModal() {
+  modal.classList.remove("open");
+  exitTvMode();
+  if (hls) { try { hls.destroy(); } catch {} hls = null; }
+  player.pause();
+}
+
+document.addEventListener("keydown", e => {
+  if (!modal.classList.contains("open")) return;
+  if (e.key === "Escape") closeModal();
+  else if (e.key === "ArrowRight") zap(1);
+  else if (e.key === "ArrowLeft") zap(-1);
+  else if (e.key === " " && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    if (player.paused) player.play().catch(() => {}); else player.pause();
+  }
+});
+
+/* ---------- GUIDE DES PROGRAMMES (dans le lecteur) ---------- */
+function renderEpg(c) {
+  const list = $("#epgList");
+  const dateEl = $("#epgDate");
+  const progs = state.epg[c.id];
+  if (!progs || !progs.length) {
+    list.innerHTML = `<div style="padding:18px 20px; color:var(--gray); font-size:13px;">Pas de guide disponible pour cette chaîne.</div>`;
+    dateEl.textContent = "";
+    return;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  dateEl.textContent = today;
+  list.innerHTML = progs.slice(0, 40).map(p => {
+    const isNow = p[0] <= now && now < p[1];
+    return `<div class="epg-item ${isNow ? "now" : ""}">
+      <span class="epg-time">${fmtTime(p[0])} – ${fmtTime(p[1])}</span>
+      <span class="epg-title">${escapeHtml(p[2])}</span>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- MODE TV (plein écran) ---------- */
+const tvHud = $("#tvHud");
+function enterTvMode() {
+  const c = state.currentFiltered[state.currentIdx];
+  if (!c) return;
+  $("#tvName").textContent = c.name;
+  $("#tvLogo").src = c.logo || "";
+  if (!c.logo) $("#tvLogo").style.display = "none";
+  else $("#tvLogo").style.display = "";
+  const p = currentProgram(c);
+  $("#tvProgram").innerHTML = p ? `<b>ON ·</b> ${escapeHtml(p[2])}` : `En direct · ${c.streams.length} flux`;
+  $("#tvCount").textContent = `${state.currentIdx + 1} / ${state.currentFiltered.length}`;
+  const zone = $("#playerZone");
+  if (!document.fullscreenElement) {
+    const req = zone.requestFullscreen?.() || zone.webkitRequestFullscreen?.();
+    if (req && req.catch) req.catch(() => tvHud.classList.add("show"));
+  } else {
+    tvHud.classList.add("show");
+  }
+  player.play().catch(() => {});
+}
+function exitTvMode() {
+  tvHud.classList.remove("show");
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+$("#modalTv").addEventListener("click", enterTvMode);
+$("#tvMode").addEventListener("click", () => {
+  if (!modal.classList.contains("open")) openChannel(0);
+  enterTvMode();
+});
+$("#tvClose").addEventListener("click", exitTvMode);
+$("#tvPrev").addEventListener("click", () => { zap(-1); enterTvMode(); });
+$("#tvNext").addEventListener("click", () => { zap(1); enterTvMode(); });
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) tvHud.classList.remove("show");
+});
+
+/* ================= BIBLIOTHÈQUE — TOUT 100 % GRATUIT ================= */
+let library = { films: [], series: [], anime: [], manga: [], podcasts: [], musique: [] };
+let libTab = "films";
+let libSearch = "";
+const libCardMap = new Map(); // uid -> { item, cat }
+let libUid = 0;
+let session = { movie: null, code: null, host: false, members: {} };
+let fb = { ready: false, app: null, db: null, docRef: null, unsub: null };
+
+const LIB_CAT_LABEL = {
+  films: "Film", series: "Série", anime: "Animé",
+  manga: "Manga", podcasts: "Podcast", musique: "Musique",
+};
+
+function initLibrary() {
+  library = {
+    films: state.content.films || [],
+    series: state.content.series || [],
+    anime: state.content.anime || [],
+    manga: state.content.manga || [],
+    podcasts: state.content.podcasts || [],
+    musique: state.content.musique || [],
+  };
+  const tabs = document.querySelectorAll("#libTabs .lib-tab");
+  tabs.forEach(t => t.addEventListener("click", () => {
+    libTab = t.dataset.lib;
+    tabs.forEach(x => x.classList.toggle("active", x === t));
+    renderLibrary();
+  }));
+  // Recherche unifiée
+  const searchEl = $("#libSearch");
+  const clearEl = $("#libSearchClear");
+  searchEl.addEventListener("input", () => {
+    libSearch = searchEl.value.trim().toLowerCase();
+    clearEl.classList.toggle("show", libSearch.length > 0);
+    renderLibrary();
+  });
+  clearEl.addEventListener("click", () => {
+    searchEl.value = "";
+    libSearch = "";
+    clearEl.classList.remove("show");
+    searchEl.focus();
+    renderLibrary();
+  });
+  renderLibrary();
+  renderTrends();
+}
+
+function libMeta(m) {
+  const parts = [];
+  if (m.year) parts.push(escapeHtml(m.year));
+  if (m.duration) parts.push(m.duration + " min");
+  if (m.episodes) parts.push(m.episodes + " ép.");
+  if (m.chapters) parts.push(m.chapters + " chap.");
+  if (m.volumes) parts.push(m.volumes + " vol.");
+  if (m.studio) parts.push(escapeHtml(m.studio));
+  if (m.author) parts.push(escapeHtml(m.author));
+  return parts.join(" · ");
+}
+
+function renderLibrary() {
+  const grid = $("#libGrid");
+  libCardMap.clear();
+  // Masquer les rangs Tendances pendant une recherche unifiée
+  const trendsWrap = $("#libTrendsWrap");
+  if (trendsWrap) trendsWrap.classList.toggle("hidden", !!libSearch);
+  if (libSearch) {
+    renderSearchResults(grid);
+    return;
+  }
+  // ---- Vue par onglet ----
+  const list = library[libTab] || [];
+  $("#movieCount").textContent = list.length
+    ? `${list.length} contenus gratuits`
+    : "";
+  $("#libResultsBar").textContent = "";
+  if (!list.length) {
+    grid.innerHTML = `<div class="no-results"><i class="fa-regular fa-folder"></i> Aucun contenu pour cette catégorie.</div>`;
+    return;
+  }
+  grid.innerHTML = list.map((m) => buildCard(m, libTab)).join("");
+  bindCards(grid, libTab);
+}
+
+/* ---- Moteur de recherche UNIFIE sur toute la bibliothèque ---- */
+function searchLibrary(q) {
+  const results = [];
+  for (const cat of Object.keys(library)) {
+    for (const m of library[cat]) {
+      const hay = [m.title, m.description, m.author, m.studio,
+                   m.year, m.source, LIB_CAT_LABEL[cat]]
+        .filter(Boolean).join(" ").toLowerCase();
+      if (hay.includes(q)) {
+        results.push({ item: m, cat });
+      }
+    }
+  }
+  // Classer : titre commençant par la requête en premier, puis pertinence
+  results.sort((a, b) => {
+    const ta = a.item.title.toLowerCase().includes(q) ? 0 : 1;
+    const tb = b.item.title.toLowerCase().includes(q) ? 0 : 1;
+    if (ta !== tb) return ta - tb;
+    return (a.item.title || "").localeCompare(b.item.title || "");
+  });
+  return results;
+}
+
+function renderSearchResults(grid) {
+  const results = searchLibrary(libSearch);
+  $("#movieCount").textContent = "";
+  // Barre de résultats avec effectifs par catégorie
+  const counts = {};
+  results.forEach(r => { counts[r.cat] = (counts[r.cat] || 0) + 1; });
+  const pills = Object.keys(counts)
+    .sort((a, b) => counts[b] - counts[a])
+    .map(c => `<span class="cat-pill">${LIB_CAT_LABEL[c]} · ${counts[c]}</span>`)
+    .join("");
+  $("#libResultsBar").innerHTML = results.length
+    ? `<b>${results.length}</b> résultat(s) pour « <b>${escapeHtml(libSearch)}</b> » ${pills}`
+    : "";
+  if (!results.length) {
+    grid.innerHTML = `<div class="no-results"><i class="fa-regular fa-magnifying-glass"></i> Aucun résultat pour « ${escapeHtml(libSearch)} » dans toute la bibliothèque.</div>`;
+    return;
+  }
+  grid.innerHTML = results.map(r => buildCard(r.item, r.cat)).join("");
+  bindCards(grid, null, results);
+}
+
+/* ---- Construction + liaison d'une carte ---- */
+function buildCard(m, cat) {
+  const uid = ++libUid;
+  libCardMap.set(uid, { item: m, cat });
+  const badge = m.playable
+    ? `<span class="movie-badge"><i class="fa-solid fa-circle"></i> Gratuit</span>`
+    : `<span class="movie-badge" style="background:rgba(148,163,184,.25);color:var(--gray)"><i class="fa-solid fa-circle"></i> Catalogue</span>`;
+  const poster = m.poster
+    ? `<img src="${m.poster}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+    : "";
+  const isAudio = cat === "musique" || cat === "podcasts";
+  // Bouton d'action : uniquement pour le contenu JOUABLE.
+  // Le contenu catalogue (animés/mangas) n'a pas de flux → pas de bouton,
+  // la carte reste cliquable pour ouvrir la fiche d'info.
+  const action = m.playable
+    ? `<button class="lib-play" data-uid="${uid}"><i class="fa-solid fa-${isAudio ? 'headphones' : 'play'}"></i> ${isAudio ? "Écouter" : "Voir"}</button>`
+    : `<span class="lib-info-note"><i class="${cat === 'manga' ? 'fa-solid fa-book' : 'fa-solid fa-info'}"></i> Fiche catalogue</span>`;
+  const descPreview = (!m.playable && m.description)
+    ? `<div class="movie-desc" title="${escapeHtml(m.description)}">${escapeHtml(m.description.slice(0, 90))}…</div>`
+    : "";
+  // Badge score (animés/mangas) — étoile + note sur la poster
+  const scoreBadge = (m.score && m.score > 0)
+    ? `<span class="score-badge"><i class="fa-solid fa-star"></i> ${Math.round(m.score)}${m.score >= 80 ? ' <i class="fa-solid fa-fire"></i>' : ''}</span>`
+    : "";
+  return `<div class="movie-card" data-uid="${uid}">
+    ${badge}
+    <div class="movie-poster">${poster}${scoreBadge}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : cat === 'manga' ? 'book' : 'film'}"></i></div></div>
+    <div class="movie-body">
+      <div class="movie-title" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</div>
+      <div class="movie-meta">${libMeta(m)}</div>
+      ${descPreview}
+      <span class="lib-cat-tag">${LIB_CAT_LABEL[cat]}</span>
+      ${action}
+    </div>
+  </div>`;
+}
+
+function bindCards(grid, defaultCat, results) {
+  grid.querySelectorAll(".movie-card").forEach(card =>
+    card.addEventListener("click", e => {
+      if (e.target.closest(".lib-play")) return;
+      const rec = libCardMap.get(parseInt(card.dataset.uid));
+      if (rec) openContentObj(rec.item, rec.cat);
+    }));
+  grid.querySelectorAll(".lib-play").forEach(btn =>
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const rec = libCardMap.get(parseInt(btn.dataset.uid));
+      if (rec) openContentObj(rec.item, rec.cat);
+    }));
+}
+
+/* ---- RANGES « TENDANCES » (style PrimeVideo) ---- */
+const TRENDS_ROWS = [
+  { cat: "films",     ico: "fa-film",     label: "Films à regarder", sort: "default" },
+  { cat: "anime",     ico: "fa-dragon",   label: "Meilleurs animés", sort: "score" },
+  { cat: "manga",     ico: "fa-book",     label: "Mangas notés",     sort: "score" },
+  { cat: "nouveautes", ico: "fa-sparkles", label: "Nouveautés",       sort: "year", mixed: true },
+  { cat: "podcasts",  ico: "fa-podcast",  label: "Podcasts à écouter", sort: "default" },
+  { cat: "musique",   ico: "fa-music",    label: "Musique à découvrir", sort: "default" },
+];
+
+function trendMeta(m, cat) {
+  const parts = [];
+  if (m.year) parts.push(escapeHtml(m.year));
+  if (m.episodes) parts.push(m.episodes + " ép.");
+  if (m.duration) parts.push(m.duration + " min");
+  if (m.author) parts.push(escapeHtml(m.author));
+  if (m.format) parts.push(escapeHtml(m.format));
+  return parts.slice(0, 2).join(" · ");
+}
+
+function buildTrendCard(m, cat) {
+  const uid = ++libUid;
+  libCardMap.set(uid, { item: m, cat });
+  const poster = m.poster
+    ? `<img src="${m.poster}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+    : "";
+  const scoreBadge = (m.score && m.score > 0)
+    ? `<span class="score-badge"><i class="fa-solid fa-star"></i> ${Math.round(m.score)}</span>`
+    : "";
+  const playIcon = (cat === "musique" || cat === "podcasts")
+    ? '<i class="fa-solid fa-headphones"></i>' : '<i class="fa-solid fa-play"></i>';
+  const tcPlay = m.playable ? `<div class="tc-play" data-uid="${uid}">${playIcon}</div>` : "";
+  return `<div class="trend-card" data-uid="${uid}">
+    <div class="tc-poster">${poster}${scoreBadge}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : cat === 'manga' ? 'book' : 'film'}"></i></div></div>
+    <div class="tc-body">
+      <div class="tc-title" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</div>
+      <div class="tc-meta">${trendMeta(m, cat)}</div>
+    </div>
+    ${tcPlay}
+  </div>`;
+}
+
+function renderTrendsInto(wrap) {
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  TRENDS_ROWS.forEach(row => {
+    // Collecter les items sous forme {m, cat} (mode mixte pour Nouveautés)
+    let pairs;
+    if (row.mixed) {
+      // Nouveautés : mélange films/séries/animés/mangas, tri par année décroissante
+      pairs = ["films", "series", "anime", "manga"]
+        .flatMap(c => (library[c] || []).map(m => ({ m, cat: c })));
+      pairs.sort((a, b) => (b.m.year || 0) - (a.m.year || 0));
+    } else {
+      pairs = (library[row.cat] || []).map(m => ({ m, cat: row.cat }));
+      if (row.sort === "score") {
+        pairs.sort((a, b) => (b.m.score || 0) - (a.m.score || 0));
+      } else if (row.sort === "year") {
+        pairs.sort((a, b) => (b.m.year || 0) - (a.m.year || 0));
+      }
+    }
+    const top = pairs.slice(0, 14);
+    if (!top.length) return;
+
+    const rowEl = document.createElement("div");
+    rowEl.className = "trend-row";
+    rowEl.innerHTML = `
+      <div class="trend-row-head">
+        <i class="fa-solid ${row.ico} ico"></i> ${row.label}
+        <span class="count">${top.length}</span>
+      </div>
+      <button class="trend-nav prev hidden" aria-label="Précédent"><i class="fa-solid fa-chevron-left"></i></button>
+      <div class="trend-scroll">
+        <div class="trend-track">
+          ${top.map(x => buildTrendCard(x.m, x.cat)).join("")}
+        </div>
+      </div>
+      <button class="trend-nav next" aria-label="Suivant"><i class="fa-solid fa-chevron-right"></i></button>`;
+    wrap.appendChild(rowEl);
+
+    const scroll = rowEl.querySelector(".trend-scroll");
+    const prev = rowEl.querySelector(".trend-nav.prev");
+    const next = rowEl.querySelector(".trend-nav.next");
+    const step = 180;
+    next.addEventListener("click", () => scroll.scrollBy({ left: step * 2, behavior: "smooth" }));
+    prev.addEventListener("click", () => scroll.scrollBy({ left: -step * 2, behavior: "smooth" }));
+    const updateNav = () => {
+      prev.classList.toggle("hidden", scroll.scrollLeft <= 4);
+      next.classList.toggle("hidden", scroll.scrollLeft + scroll.clientWidth >= scroll.scrollWidth - 4);
+    };
+    scroll.addEventListener("scroll", updateNav, { passive: true });
+    updateNav();
+
+    // Clic sur une carte de tendance
+    rowEl.querySelectorAll(".trend-card").forEach(card =>
+      card.addEventListener("click", e => {
+        if (e.target.closest(".tc-play")) { /* même action */ }
+        const rec = libCardMap.get(parseInt(card.dataset.uid));
+        if (rec) openContentObj(rec.item, rec.cat);
+      }));
+
+    // Défilement par glisser (drag)
+    let isDown = false, startX = 0, startScroll = 0;
+    scroll.addEventListener("pointerdown", (e) => {
+      isDown = true; startX = e.clientX; startScroll = scroll.scrollLeft;
+      scroll.setPointerCapture(e.pointerId);
+    });
+    scroll.addEventListener("pointermove", (e) => {
+      if (!isDown) return;
+      scroll.scrollLeft = startScroll - (e.clientX - startX);
+    });
+    const endDrag = () => { isDown = false; };
+    scroll.addEventListener("pointerup", endDrag);
+    scroll.addEventListener("pointercancel", endDrag);
+  });
+}
+
+// Remplit les rangs Tendances dans tous les conteneurs (accueil + Bibliothèque)
+function renderTrends() {
+  renderTrendsInto($("#trendsRows"));
+  renderTrendsInto($("#libTrendsRows"));
+}
+
+/* ---------- Lecture / ouverture d'un contenu ---------- */
+function openContentObj(m, cat) {
+  if (!m) return;
+  // Mettre à jour l'onglet courant pour le contexte de lecture
+  libTab = cat;
+  if (!m.playable && (cat === "anime" || cat === "manga")) {
+    showInfoModal(m);
+    return;
+  }
+  openSession(m);
+}
+function openContent(idx) {
+  const m = library[libTab][idx];
+  if (m) openContentObj(m, libTab);
+}
+
+function showInfoModal(m) {
+  // Fiche catalogue détaillée (animés/mangas) — pas de lecteur
+  const badges = [];
+  if (m.year) badges.push(`<span class="info-badge"><i class="fa-solid fa-calendar"></i> ${escapeHtml(m.year)}</span>`);
+  if (m.episodes) badges.push(`<span class="info-badge"><i class="fa-solid fa-film"></i> ${m.episodes} ép.</span>`);
+  if (m.chapters) badges.push(`<span class="info-badge"><i class="fa-solid fa-book"></i> ${m.chapters} chap.</span>`);
+  if (m.volumes) badges.push(`<span class="info-badge"><i class="fa-solid fa-book-open"></i> ${m.volumes} vol.</span>`);
+  if (m.format) badges.push(`<span class="info-badge"><i class="fa-solid fa-tag"></i> ${escapeHtml(m.format)}</span>`);
+  if (m.studio) badges.push(`<span class="info-badge"><i class="fa-solid fa-building"></i> ${escapeHtml(m.studio)}</span>`);
+  if (m.status) badges.push(`<span class="info-badge"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(m.status)}</span>`);
+  const synopsis = m.description
+    ? `<div class="info-synopsis"><h4><i class="fa-solid fa-align-left"></i> Synopsis</h4><p>${escapeHtml(m.description)}</p></div>`
+    : `<div class="info-synopsis"><h4><i class="fa-solid fa-align-left"></i> Synopsis</h4><p class="muted">Synopsis non disponible pour ce titre.</p></div>`;
+  $("#sessionTitle").textContent = m.title;
+  $("#sessionSub").textContent = libMeta(m) || m.source;
+  $("#sessionCode").textContent = "—";
+  $("#sessionStatus").className = "session-status local";
+  $("#sessionStatus").textContent = `Catalogue — ${m.source} (données libres)`;
+  $("#sessionMembers").innerHTML = `
+    <div class="info-badges">${badges.join("")}</div>
+    ${synopsis}
+    <div class="info-source"><i class="fa-solid fa-database"></i> Source : ${escapeHtml(m.source)}</div>`;
+  $("#sessionDownload").style.display = "none";
+  const v = $("#sessionPlayer");
+  v.pause(); v.removeAttribute("src"); v.load();
+  $("#sessionModal").classList.add("open");
+}
+
+/* ---------- SESSION STREAMING ---------- */
+function genCode() {
+  return Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+function openSession(m) {
+  if (!m) return;
+  session = { movie: m, code: genCode(), host: true, members: {} };
+  session.members[session.code] = { name: "Moi (hôte)", host: true };
+  const isAudio = libTab === "musique" || libTab === "podcasts";
+  $("#sessionTitle").textContent = m.title;
+  $("#sessionSub").textContent = `${libMeta(m) || ""} · ${m.source}`.replace(/\s+·\s*$/, "");
+  $("#sessionCode").textContent = session.code;
+  $("#sessionJoinInput").value = "";
+  $("#sessionDownload").href = m.url || "#";
+  $("#sessionDownload").style.display = m.url ? "" : "none";
+  $("#sessionModal").classList.add("open");
+  startPlayer(m, isAudio);
+  updateSessionUI();
+  if (fb.ready) createFirebaseSession();
+}
+
+function startPlayer(m, isAudio) {
+  const v = $("#sessionPlayer");
+  v.pause();
+  v.removeAttribute("src");
+  v.load();
+  if (libTab === "podcasts") {
+    // Podcast : récupère le RSS via le proxy, lit le dernier épisode
+    showSessionMsg(`Podcast « ${m.title} » — chargement du flux…`);
+    fetchPodcast(m, v);
+  } else if (m.url) {
+    v.src = m.url;
+    showSessionMsg(`${isAudio ? "Écoute" : "Lecture"} de « ${m.title} » — 100 % gratuit`);
+    v.play().catch(() => {});
+  }
+}
+
+function fetchPodcast(m, v) {
+  const proxied = "/stream/" + encodeURIComponent(m.url);
+  fetch(proxied)
+    .then(r => r.text())
+    .then(xml => {
+      const doc = new DOMParser().parseFromString(xml, "text/xml");
+      const item = doc.querySelector("item");
+      const enclosure = item && item.querySelector("enclosure");
+      const audioUrl = enclosure ? enclosure.getAttribute("url") : null;
+      if (!audioUrl) throw new Error("pas d'épisode audio");
+      v.src = audioUrl;
+      v.play().catch(() => showSessionMsg("Cliquez sur lecture pour démarrer le podcast"));
+      showSessionMsg(`Podcast : ${item.querySelector("title")?.textContent || m.title}`);
+    })
+    .catch(e => showSessionMsg("Flux podcast indisponible : " + (e.message || "erreur réseau")));
+}
+
+function showSessionMsg(text) {
+  const el = $("#sessionMsg");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(showSessionMsg._t);
+  showSessionMsg._t = setTimeout(() => el.classList.remove("show"), 4000);
+}
+
+function updateSessionUI() {
+  const statusEl = $("#sessionStatus");
+  const membersEl = $("#sessionMembers");
+  if (fb.ready) {
+    statusEl.className = "session-status fb";
+    statusEl.textContent = "Mode Firebase — session en temps réel";
+  } else {
+    statusEl.className = "session-status local";
+    statusEl.textContent = "Mode local — session sur ce navigateur uniquement";
+  }
+  membersEl.innerHTML = Object.entries(session.members).map(([code, mem]) =>
+    `<div class="session-member ${mem.host ? "host" : ""}"><span class="dot"></span>${escapeHtml(mem.name)}${mem.host ? " · hôte" : ""}</div>`
+  ).join("");
+}
+
+$("#sessionClose").addEventListener("click", closeSession);
+$("#sessionModal").addEventListener("click", e => {
+  if (e.target.id === "sessionModal") closeSession();
+});
+$("#sessionCopy").addEventListener("click", () => {
+  const code = session.code;
+  if (!code) return;
+  navigator.clipboard?.writeText(code).then(() => showSessionMsg("Code de session copié : " + code))
+    .catch(() => showSessionMsg("Code de session : " + code));
+});
+$("#sessionJoinInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    const code = e.target.value.trim().toUpperCase();
+    if (code && session.members[code]) {
+      session.members[code] = session.members[code];
+      showSessionMsg("Session rejointe : " + code);
+      e.target.value = "";
+      updateSessionUI();
+    } else {
+      showSessionMsg("Code de session introuvable");
+    }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#sessionModal").classList.contains("open")) closeSession();
+});
+function closeSession() {
+  $("#sessionModal").classList.remove("open");
+  const v = $("#sessionPlayer");
+  v.pause();
+  v.removeAttribute("src");
+  v.load();
+  if (fb.unsub) { try { fb.unsub(); } catch {} fb.unsub = null; }
+}
+
+/* ---------- FIREABASE ---------- */
+// Configuration par défaut du projet Yazzy TV — Firebase toujours actif au chargement
+const FIREBASE_DEFAULT_CONFIG = {
+  apiKey: "AIzaSyCraJNC3nCF1ph4CMa4YObE1uxYldhtwCs",
+  authDomain: "yazzy-tv.firebaseapp.com",
+  projectId: "yazzy-tv",
+  storageBucket: "yazzy-tv.firebasestorage.app",
+  messagingSenderId: "708783673904",
+  appId: "1:708783673904:web:43e1cc09cbb7672f5413f5",
+  measurementId: "G-HSS9H5KBCQ",
+};
+
+function initFirebase() {
+  if (typeof firebase === "undefined") {
+    console.warn("SDK Firebase indisponible");
+    return false;
+  }
+  // Config utilisateur si présente, sinon config par défaut Yazzy TV
+  let config = FIREBASE_DEFAULT_CONFIG;
+  const cfg = localStorage.getItem("yazzy_firebase");
+  if (cfg) {
+    try {
+      const userCfg = JSON.parse(cfg);
+      if (userCfg && userCfg.apiKey && userCfg.projectId) config = userCfg;
+    } catch {}
+  }
+  try {
+    if (!config.apiKey || !config.projectId) return false;
+    if (fb.app) { try { firebase.deleteApp(fb.app); } catch {} }
+    fb.app = firebase.initializeApp(config, "yazzy");
+    fb.db = firebase.firestore(fb.app);
+    fb.ready = true;
+    setFbStatus(true);
+    return true;
+  } catch (e) {
+    console.warn("Firebase init failed:", e);
+    fb.ready = false;
+    setFbStatus(false);
+    return false;
+  }
+}
+
+function setFbStatus(ok) {
+  if (ok) {
+    $("#fbConfigBtn").innerHTML = '<i class="fa-solid fa-bolt"></i> Firebase : connecté';
+    $("#fbConfigBtn").classList.add("on");
+  } else {
+    $("#fbConfigBtn").innerHTML = '<i class="fa-solid fa-bolt"></i> Firebase : désactivé';
+    $("#fbConfigBtn").classList.remove("on");
+  }
+}
+
+function createFirebaseSession() {
+  if (!fb.ready || !session.movie) return;
+  const doc = fb.db.collection("sessions").doc(session.code);
+  doc.set({
+    title: session.movie.title,
+    url: session.movie.url || session.movie.videoUrl || "",
+    year: session.movie.year,
+    duration: session.movie.duration,
+    source: session.movie.source,
+    host: "Me",
+    createdAt: Date.now(),
+  }).catch(e => console.warn("Firestore set:", e));
+  // Présence
+  const presence = doc.collection("presence").doc("Me");
+  presence.set({ name: "Me", host: true, ts: Date.now() });
+  // Listener presence
+  fb.unsub = doc.collection("presence").onSnapshot(snap => {
+    session.members = {};
+    snap.docs.forEach(d => {
+      const data = d.data();
+      session.members[d.id] = { name: data.name || d.id, host: data.host };
+    });
+    updateSessionUI();
+  });
+}
+
+$("#fbConfigBtn").addEventListener("click", () => {
+  const cfg = localStorage.getItem("yazzy_firebase");
+  $("#fbConfigInput").value = cfg ? cfg : "";
+  $("#fbStatus").textContent = "";
+  $("#fbModal").classList.add("open");
+});
+$("#fbSave").addEventListener("click", () => {
+  const raw = $("#fbConfigInput").value.trim();
+  try {
+    const config = JSON.parse(raw);
+    if (!config.apiKey || !config.projectId) throw new Error("apiKey et projectId requis");
+    localStorage.setItem("yazzy_firebase", JSON.stringify(config));
+    // Réinitialiser Firebase
+    if (fb.app) { try { firebase.deleteApp(fb.app); } catch {} }
+    if (initFirebase()) {
+      $("#fbStatus").className = "fb-status ok";
+      $("#fbStatus").textContent = "Firebase connecté — sessions en temps réel activées.";
+      setTimeout(() => $("#fbModal").classList.remove("open"), 1200);
+    } else {
+      $("#fbStatus").className = "fb-status err";
+      $("#fbStatus").textContent = "Échec de la connexion Firebase. Vérifiez la configuration.";
+    }
+  } catch (e) {
+    $("#fbStatus").className = "fb-status err";
+    $("#fbStatus").textContent = "Configuration invalide : " + e.message;
+  }
+});
+$("#fbClear").addEventListener("click", () => {
+  localStorage.removeItem("yazzy_firebase");
+  if (fb.app) { try { firebase.deleteApp(fb.app); } catch {} }
+  fb = { ready: false, app: null, db: null, docRef: null, unsub: null };
+  $("#fbConfigBtn").innerHTML = '<i class="fa-solid fa-bolt"></i> Firebase : désactivé';
+  $("#fbConfigBtn").classList.remove("on");
+  $("#fbModal").classList.remove("open");
+  $("#fbStatus").className = "fb-status ok";
+  $("#fbStatus").textContent = "Firebase désactivé — mode local.";
+});
+
+/* ---------- NAVIGATION HAUTE : état actif au scroll ---------- */
+const navLinks = document.querySelectorAll(".topnav-link");
+const navSections = ["top", "matchs", "programmes", "trends", "chaines", "bibliotheque"]
+  .map(id => document.getElementById(id))
+  .filter(Boolean);
+if ("IntersectionObserver" in window && navSections.length) {
+  const navObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id || e.target.dataset.sec;
+        navLinks.forEach(l => l.classList.toggle("active", l.dataset.sec === id));
+      }
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  navSections.forEach(s => navObserver.observe(s));
+}
+navLinks.forEach(l => l.addEventListener("click", (e) => {
+  e.preventDefault();
+  const target = document.querySelector(l.getAttribute("href"));
+  if (target) {
+    const top = target.getBoundingClientRect().top + window.scrollY - 115;
+    window.scrollTo({ top, behavior: "smooth" });
+  }
+}));
+
+/* ---------- LANCEMENT ---------- */
+initLibrary();
+initFirebase();
+</script>
+<!-- ============ MODAL SESSION STREAMING ============ -->
+<div class="session-modal" id="sessionModal">
+  <div class="session-top">
+    <div class="session-title">
+      <h2 id="sessionTitle"></h2>
+      <div class="sub" id="sessionSub"></div>
+    </div>
+    <button class="btn btn-ghost" id="sessionClose" title="Fermer (Échap)"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="session-body">
+    <div class="session-player-zone">
+      <video id="sessionPlayer" controls playsinline></video>
+      <div class="session-player-msg" id="sessionMsg"></div>
+    </div>
+    <div class="session-panel">
+      <div class="session-panel-head"><i class="fa-solid fa-users"></i> Session de streaming</div>
+      <div class="session-panel-body">
+        <div class="session-status" id="sessionStatus">Mode local (sans Firebase)</div>
+        <div class="session-field">
+          <label>Code de session</label>
+          <div class="session-code-box">
+            <span class="session-code" id="sessionCode">—</span>
+            <button class="btn btn-ghost" id="sessionCopy" style="padding:6px 10px; font-size:12px;"><i class="fa-solid fa-copy"></i></button>
+          </div>
+        </div>
+        <div class="session-field">
+          <label>Rejoindre avec un code</label>
+          <input class="session-input" id="sessionJoinInput" placeholder="Code de session" maxlength="12">
+        </div>
+        <div class="session-field">
+          <label>Présentation</label>
+          <div class="session-members" id="sessionMembers"></div>
+        </div>
+        <a class="session-dl" id="sessionDownload" href="#" download><i class="fa-solid fa-download"></i> Télécharger le film</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL CONFIG FIREABASE ============ -->
+<div class="fb-modal" id="fbModal">
+  <div class="fb-card">
+    <h2><i class="fa-solid fa-bolt" style="color:var(--blue)"></i> Configurer Firebase</h2>
+    <p class="desc">
+      Collez votre configuration Firebase (web) pour activer les sessions de streaming en temps réel
+      (partage entre utilisateurs, présence). Démarrez un projet sur
+      <a href="https://console.firebase.google.com" target="_blank" rel="noopener" style="color:var(--blue)">console.firebase.google.com</a>,
+      activez <b>Firestore</b>, copiez la config « web » (config de l'application).
+      Sans Firebase, les sessions fonctionnent en mode local (cette navigateur uniquement).
+    </p>
+    <textarea id="fbConfigInput" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..." }'></textarea>
+    <div class="fb-actions">
+      <button class="btn btn-primary" id="fbSave"><i class="fa-solid fa-check"></i> Enregistrer & connecter</button>
+      <button class="btn btn-ghost" id="fbClear"><i class="fa-solid fa-times"></i> Désactiver</button>
+    </div>
+    <div class="fb-status" id="fbStatus"></div>
+  </div>
+</div>
+
+</body>
+</html>
