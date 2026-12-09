@@ -4,37 +4,98 @@
   "allowed_stream_hosts": [],
   "free": [
     {
-      "id": "uefa-tv",
-      "name": "UEFA.tv",
-      "url": "https://www.uefa.tv/",
-      "description": "Vidéos, résumés, archives et certains matchs en direct selon la compétition et le territoire.",
-      "availability": "Gratuit avec compte ; les droits peuvent limiter les directs.",
+      "id": "crtv-sport",
+      "name": "CRTV SPORT",
+      "url": "https://crtv.cm/live/crtv-sport",
+      "description": "Chaîne sportive publique camerounaise ; retransmissions de football selon les droits et la programmation. Le direct TV officiel peut être regardé depuis la page CRTV.",
+      "availability": "Gratuit ; disponibilité des matchs variable. L'accès au direct ne garantit pas la diffusion de chaque compétition.",
       "sports": [
         "football"
       ],
-      "territories": "Variable selon compétition et pays",
+      "territories": [
+        "Cameroun"
+      ],
+      "playback_mode": "official_site",
+      "playback_url": null,
+      "rights_status": "official_platform",
+      "relay_allowed": false,
+      "official_live_url": "https://crtv.cm/live/crtv-sport"
+    },
+    {
+      "id": "fifa-plus",
+      "name": "FIFA+",
+      "url": "https://www.plus.fifa.com/",
+      "description": "Sélection de matchs en direct issus de fédérations nationales, compétitions jeunes, féminines et archives FIFA.",
+      "availability": "Gratuit ; catalogue et droits variables selon le pays et le match. Vérifier la fiche de l'événement.",
+      "sports": [
+        "football"
+      ],
+      "territories": [
+        "International selon événement"
+      ],
       "playback_mode": "official_site",
       "playback_url": null,
       "rights_status": "official_platform",
       "relay_allowed": false
     },
     {
-      "id": "fifa-plus",
-      "name": "FIFA+",
-      "url": "https://www.plus.fifa.com/",
-      "description": "Football en direct sélectionné, replays, documentaires et archives.",
-      "availability": "Gratuit ; catalogue et directs variables selon le pays.",
+      "id": "uefa-tv",
+      "name": "UEFA.tv",
+      "url": "https://www.uefa.tv/",
+      "description": "Directs sélectionnés de compétitions jeunes, féminines et futsal UEFA ; résumés et archives.",
+      "availability": "Gratuit avec compte. Les grandes compétitions masculines de clubs ne sont généralement pas diffusées en direct sur UEFA.tv.",
       "sports": [
         "football"
       ],
-      "territories": "Variable selon compétition et pays",
+      "territories": [
+        "Variable selon compétition et pays"
+      ],
+      "playback_mode": "official_site",
+      "playback_url": null,
+      "rights_status": "official_platform",
+      "relay_allowed": false
+    },
+    {
+      "id": "sabc-plus",
+      "name": "SABC+",
+      "url": "https://www.sabc-plus.com/",
+      "description": "Plateforme publique sud-africaine proposant ponctuellement du football gratuit, notamment des matchs sélectionnés de PSL et d'équipes nationales selon les sous-licences.",
+      "availability": "Gratuit pour une partie du catalogue ; compte et disponibilité territoriale sud-africaine possibles.",
+      "sports": [
+        "football"
+      ],
+      "territories": [
+        "Afrique du Sud"
+      ],
       "playback_mode": "official_site",
       "playback_url": null,
       "rights_status": "official_platform",
       "relay_allowed": false
     }
   ],
-  "rights_notice": "Les droits UEFA et FIFA sont attribués par territoire et par compétition. Yazzy TV ne garantit pas qu'un match précis soit gratuit au Cameroun. Vérifier les informations officielles avant chaque rencontre.",
+  "rights_notice": "Une plateforme gratuite ne diffuse pas tous les matchs. Les droits sont attribués par événement et territoire. Le catalogue Yazzy TV référence les pages officielles et ne promet ni disponibilité au Cameroun ni retransmission intégrable. Aucun flux tiers non autorisé n'est relayé.",
   "uefa_where_to_watch": "https://www.uefa.com/uefachampionsleague/",
-  "last_checked": null
+  "last_checked": null,
+  "sources_reference": [
+    {
+      "name": "FIFA+ – catalogue de matchs en direct",
+      "url": "https://www.fifa.com/en/articles/watch-100s-of-live-matches-on-fifa",
+      "note": "La disponibilité dépend des fédérations, événements et territoires."
+    },
+    {
+      "name": "UEFA.tv – FAQ",
+      "url": "https://fr.uefa.com/news-media/news/0296-1cfe83306ce5-ba1292552008-1000--uefa-tv-questions-frequentes-en-anglais/",
+      "note": "Directs sélectionnés jeunes, femmes et futsal ; grandes compétitions généralement exclues du direct."
+    },
+    {
+      "name": "CRTV SPORT – direct officiel",
+      "url": "https://crtv.cm/live/crtv-sport",
+      "note": "Chaîne publique camerounaise ; matchs selon programmation et droits."
+    },
+    {
+      "name": "SABC+",
+      "url": "https://www.sabc-plus.com/",
+      "note": "Offre sud-africaine gratuite et sous-licences variables."
+    }
+  ]
 }
