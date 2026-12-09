@@ -2586,8 +2586,14 @@ function initLibrary() {
   // Uniquement du contenu jouable : on écarte toute entrée sans URL de lecture
   const playableOnly = list => (list || []).filter(m => m && m.url && m.playable !== false);
   library = {
-    films: playableOnly(state.content.films),
-    series: playableOnly(state.content.series),
+    films: [
+      ...playableOnly(state.content.films),
+      ...(state.content.partenaires || []).filter(m => m && m.kind === "film" && m.external === true && m.url),
+    ],
+    series: [
+      ...playableOnly(state.content.series),
+      ...(state.content.partenaires || []).filter(m => m && m.kind === "series" && m.external === true && m.url),
+    ],
     podcasts: playableOnly(state.content.podcasts),
     musique: playableOnly(state.content.musique),
     // Les plateformes partenaires ouvrent leur catalogue officiel ; aucun flux tiers n'est extrait ni relayé.
@@ -2627,6 +2633,8 @@ function libMeta(m) {
   if (m.author) parts.push(escapeHtml(m.author));
   if (m.access) parts.push(escapeHtml(m.access));
   if (m.region) parts.push(escapeHtml(m.region));
+  if (m.country) parts.push(escapeHtml(m.country));
+  if (m.language) parts.push(escapeHtml(m.language));
   return parts.join(" · ");
 }
 
