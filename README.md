@@ -270,6 +270,33 @@ Correction, entièrement côté navigateur (rien à redéployer, même proxy) :
 Si une chaîne DASH échoue, le lecteur passe simplement au flux suivant : aucun
 changement pour les chaînes HLS.
 
+## 📺 Chaînes gratuites et légales (FAST) : sport, cinéma, divertissement
+
+En plus du catalogue iptv-org, le site agrège les chaînes **FAST** (Free
+Ad-Supported TV) de trois services gratuits, diffusés par leurs propriétaires et
+financés par la publicité :
+
+| Service | Propriétaire | Site |
+|---|---|---|
+| Pluto TV | Paramount | pluto.tv |
+| Samsung TV Plus | Samsung | samsungtvplus.com |
+| Roku Channel | Roku | therokuchannel.roku.com |
+
+`build_fast.py` télécharge chaque jour les grilles publiques de ces services
+(dépôt communautaire `BuddyChewChew/app-m3u-generator`), ne garde que le **sport,
+le cinéma et le divertissement**, et écrit `fast.json`. `build_data.py` fusionne
+ensuite ces chaînes dans `data.json` — avec le même contrôle des flux morts que
+le reste du catalogue, et sans doublons (même flux, ou même nom dans le même
+pays). Identifiants préfixés `fast:` : aucune collision possible.
+
+Exemples : **beIN SPORTS XTRA**, DAZN, CBS Sports HQ, FOX Sports, NBC Sports NOW,
+FloHockey, Monster Jam, NFL Channel, les **Ciné Action / Horreur / Western /
+Sci-Fi de Pluto TV France**, Samsung « 100 % Cinema » et « 100 % Comedy ».
+
+> Ces flux sont légaux **parce que les plateformes les diffusent gratuitement**.
+> Ils passent par le relais communautaire `jmp2.uk` (déjà utilisé par une partie
+> du catalogue) et peuvent être limités à certains pays.
+
 ## 🔌 Le proxy est actif par défaut (rien à configurer)
 
 Le Worker Cloudflare du projet est **intégré au site** :

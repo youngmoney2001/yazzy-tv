@@ -9,6 +9,7 @@ Relancer régulièrement pour rafraîchir les chaînes, les logos, les flux et l
 import gzip
 import io
 import json
+import os
 import re
 import urllib.error
 import urllib.request
@@ -346,6 +347,42 @@ def main():
         if country:
             used_countries.add(country)
         used_cats.update(cats)
+
+    # ---- Chaînes FAST (Pluto TV, Samsung TV Plus, Roku) : sport, cinéma,
+    # divertissement. Fichier produit par build_fast.py, mis à jour avec le reste.
+    # On écarte les doublons (même flux, ou même nom dans le même pays) pour ne
+    # pas afficher deux fois la même chaîne.
+    import unicodedata
+
+    def norm_name(x):
+        x = unicodedata.normalize("NFKD", x or "").encode("ascii", "ignore").decode()
+        return re.sub(r"[^a-z0-9]+", "", x.lower())
+
+    if os.path.exists("fast.json"):
+        try:
+            with open("fast.json", encoding="utf-8") as f:
+                fast = json.load(f).get("channels") or []
+        except Exception as e:
+            print(f"  ⚠ fast.json illisible ({e}) : ignoré")
+            fast = []
+        urls_known = {u for c in out for u in c["streams"]}
+        names_known = {(norm_name(c["name"]), c["country"]) for c in out}
+        added = 0
+        for c in fast:
+            if not c.get("streams") or c["streams"][0] in urls_known:
+                continue
+            key = (norm_name(c.get("name")), c.get("country", ""))
+            if key in names_known:
+                continue
+            out.append({
+                "id": c["id"], "name": c["name"], "logo": c.get("logo", ""),
+                "country": c.get("country", ""), "cats": c.get("cats") or ["general"],
+                "streams": c["streams"][:3],
+            })
+            urls_known.update(c["streams"])
+            names_known.add(key)
+            added += 1
+        print(f"✅ {added} chaînes FAST ajoutées (sport / cinéma / divertissement)")
 
     # Contrôle réseau : on ne publie que des flux qui répondent vraiment.
     print("\n\n  Contrôle des flux (une requête par flux) :", flush=True)
