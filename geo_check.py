@@ -34,9 +34,13 @@ def head_alive(url: str, opener=None, timeout=TIMEOUT) -> bool:
             return False
         if ctype.startswith(("image/", "text/html")):
             return False
+        signatures = (
+            body.startswith(b"#EXTM3U"), body.startswith(b"ID3"),
+            body.startswith(b"OggS"), body.startswith(b"RIFF"),
+            body.startswith(b"\x1aE\xdf\xa3"), b"ftyp" in body[:16],
+        )
         return ("mpegurl" in ctype or "video/" in ctype or "audio/" in ctype
-                or body.startswith(b"#EXTM3U") or body[:4] == b"\x00\x00\x00\x18"
-                or bool(body))
+                or any(signatures))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
         return False
 
@@ -48,6 +52,19 @@ def build_opener(proxy: str):
     return urllib.request.build_opener(urllib.request.ProxyHandler({
         "http": proxy, "https": proxy
     }))
+
+
+def proxy_country(opener, timeout=8):
+    """Vérifie que le point de sortie configuré est réellement dans le pays demandé."""
+    req = urllib.request.Request(
+        "https://ipwho.is/",
+        headers={"User-Agent": "YazzyTV/1.0", "Accept": "application/json"},
+    )
+    with opener.open(req, timeout=timeout) as response:
+        payload = json.load(response)
+    if not payload.get("success", False):
+        return None
+    return str(payload.get("country_code") or "").upper()
 
 
 def load_channels():
@@ -80,6 +97,11 @@ def main():
         return
 
     opener = build_opener(proxy)
+    actual_country = proxy_country(opener)
+    if actual_country != country:
+        raise SystemExit(
+            f"GEOPROXY sort dans {actual_country or 'un pays inconnu'}, pas {country} ; geo.json inchangé."
+        )
     channels = load_channels()
     urls = list(dict.fromkeys(
         url for channel in channels for url in channel.get("streams", [])
