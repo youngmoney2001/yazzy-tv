@@ -20,7 +20,7 @@ Ne pas ajouter un domaine simplement parce qu'il sert une vidéo : l'autorisatio
 
 ## Vérification et lecture
 
-- `https://<worker>.workers.dev/stream/__health` vérifie que le Worker répond.
+- `https://<worker>.workers.dev/stream/__health` renvoie un JSON indiquant si le Worker est déployé et si l'allowlist est configurée. Il renvoie HTTP 503 tant que `ALLOWED_STREAM_HOSTS` est vide ; un simple déploiement ne sera donc plus confondu avec un proxy prêt à lire.
 - Les flux utilisent `/stream/<URL HTTPS encodée>`.
 - Les requêtes Range sont transmises pour les segments et les médias MP4.
 - Les playlists HLS sont réécrites pour que variantes, segments, clés et URI de balises repassent par le même contrôle d'hôte.
