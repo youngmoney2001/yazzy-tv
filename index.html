@@ -3163,7 +3163,7 @@ Promise.all([
         <p style="color:var(--gray);line-height:1.5">${escapeHtml(x.description || "")}</p>
         <p style="font-size:12px;color:var(--gray)">${escapeHtml(x.availability || "")}</p>
         <p style="font-size:12px;color:var(--gray)">${escapeHtml(siteState)} · ${escapeHtml(playbackState)}</p>
-        <a class="btn btn-primary" href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">Ouvrir le site officiel ↗</a>
+        <a class="btn btn-primary" href="${escapeHtml(x.official_live_url || x.url)}" target="_blank" rel="noopener noreferrer">Ouvrir le direct officiel ↗</a>
       </article>`;
     }).join("");
   })
