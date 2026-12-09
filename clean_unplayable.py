@@ -69,6 +69,11 @@ def clean_content():
     platforms = [p for p in (c.get("plateformes") or [])
                  if p.get("external") is True and str(p.get("url") or "").startswith("https://")]
     c["plateformes"] = platforms
+    partner_titles = [m for m in (c.get("partenaires") or [])
+                      if m.get("external") is True
+                      and m.get("kind") in ("film", "series")
+                      and str(m.get("url") or "").startswith("https://")]
+    c["partenaires"] = partner_titles
     gen = c.get("generated") or {}
     gen.update({
         "updated": time.strftime("%Y-%m-%d %H:%M"),
@@ -76,6 +81,7 @@ def clean_content():
                     "iTunes Search API", "Catalogues officiels partenaires"],
         "total_items": total,
         "platform_count": len(platforms),
+        "partner_title_count": len(partner_titles),
         "note": "Les films, séries, podcasts et musiques publiés disposent d'une lecture documentée. Les plateformes partenaires ouvrent leurs catalogues officiels ; leurs droits et leur disponibilité dépendent des diffuseurs.",
     })
     c["generated"] = gen
