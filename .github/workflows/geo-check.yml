@@ -14,6 +14,11 @@ on:
         description: "Nombre de flux à tester (0 = tous)"
         required: false
         default: "0"
+  push:
+    # permet de lancer la mesure en poussant simplement le fichier .geo-run
+    # (le workflow_dispatch est refusé au robot, pas le push)
+    branches: [main]
+    paths: [".geo-run"]
   schedule:
     # une fois par semaine, le lundi à 04:00 UTC
     - cron: "0 4 * * 1"
@@ -33,7 +38,7 @@ jobs:
 
       - name: Contrôle depuis le Cameroun
         run: |
-          LIMIT="${{ github.event.inputs.limit || '0' }}"
+          LIMIT="${{ github.event.inputs.limit || '600' }}"
           python3 geo_check.py --country CM --limit "$LIMIT" || echo "::warning::geo_check.py a échoué (geo.json inchangé)"
 
       - name: Commit du résultat

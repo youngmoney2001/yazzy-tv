@@ -337,8 +337,19 @@ le but du site).
    montre que les chaînes vérifiées depuis chez vous. Sans résultat fiable, le
    bouton reste masqué : rien n'est inventé.
 
-Workflow dédié `.github/workflows/geo-check.yml` (manuel ou hebdomadaire) : il ne
-bloque jamais le rafraîchissement du catalogue.
+Workflow dédié `.github/workflows/geo-check.yml` (manuel, hebdomadaire, ou en
+poussant `.geo-run`) : il ne bloque jamais le rafraîchissement du catalogue.
+
+3. **Chiffres honnêtes sur ce qui est lisible.** Sur les 9 521 chaînes publiées :
+   **7 898 (82 %) sont techniquement lisibles** (https + port autorisé) — le
+   reste est bloqué d'office (http sur page sécurisée, port exotique). Parmi ces
+   7 898, **2 737 passent par un CDN/relais qui ne filtre pas par pays** ; les
+   **5 161 autres** dépendent du géoblocage de leur diffuseur. Le proxy ne peut
+   rien contre ce dernier point.
+4. **Bouton « Vérifier »** : teste les chaînes affichées **depuis votre propre
+   connexion** (3 premiers Ko via le proxy, 6 en parallèle, résultat mémorisé).
+   C'est la seule mesure qui ne peut pas mentir, puisqu'elle part de votre
+   réseau. Les chaînes qui ne répondent pas sont masquées ensuite.
 
 > Pour les autres chaînes (US, IN, RU…), seule une connexion sortant du pays
 > concerné fonctionnerait — c'est-à-dire un VPN installé **sur l'appareil**, pas
