@@ -1,0 +1,44 @@
+name: Deploy Yazzy TV to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "*.json"
+      - "*.js"
+      - "fa/**"
+      - ".github/workflows/deploy-firebase.yml"
+      - "firebase.json"
+      - ".firebaserc"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_YAZZY_TV }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firebase Hosting only
+        run: firebase deploy --only hosting --project yazzy-tv --non-interactive
