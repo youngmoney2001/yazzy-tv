@@ -91,6 +91,8 @@ def find_mp4(item):
             cands.append(v)
     # resources[].files[][] contient souvent {url, mimetype}
     for res in item.get("resources") or []:
+        if not isinstance(res, dict):
+            continue
         for group in res.get("files") or []:
             if isinstance(group, dict):
                 group = [group]
@@ -163,16 +165,20 @@ def build():
         results = data.get("results") or []
         print(f"  « {q} » : {len(results)} notices")
         for item in results:
-            iid = item.get("id") or item.get("url") or item.get("title")
-            if not iid or iid in seen:
+            try:
+                iid = item.get("id") or item.get("url") or item.get("title")
+                if not iid or iid in seen:
+                    continue
+                seen.add(iid)
+                if not rights_ok(item):
+                    continue
+                mp4 = find_mp4(item)
+                if not mp4:
+                    continue
+                title = clean(item.get("title"))[:120] or "Film sans titre"
+            except Exception as e:
+                print(f"  ! notice ignorée ({e})")
                 continue
-            seen.add(iid)
-            if not rights_ok(item):
-                continue
-            mp4 = find_mp4(item)
-            if not mp4:
-                continue
-            title = clean(item.get("title"))[:120] or "Film sans titre"
             out.append({
                 "id": "loc-" + re.sub(r"[^a-zA-Z0-9]+", "-", str(iid))[:60],
                 "title": title,

@@ -55,7 +55,7 @@ jobs:
         run: python3 build_commons.py || echo "::warning::build_commons.py a échoué"
 
       - name: Library of Congress
-        run: python3 build_loc.py
+        run: python3 build_loc.py || echo "::warning::build_loc.py a échoué (API LOC)"
 
       - name: PeerTube
         run: python3 build_peertube.py || echo "::warning::build_peertube.py a échoué"
