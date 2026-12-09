@@ -1014,6 +1014,9 @@
       <select id="countrySel"><option value="">Tous les pays</option></select>
     </div>
     <div class="select-wrap">
+      <button class="btn btn-ghost" id="verifyBtn" title="Tester les flux depuis votre connexion">
+        <i class="fa-solid fa-satellite-dish"></i> Vérifier
+      </button>
       <button class="btn btn-ghost chip-geo" id="geoBtn" hidden
               title="N'afficher que les chaînes qui répondent depuis votre pays">
         <i class="fa-solid fa-location-dot"></i> Accessible ici (<span id="geoCount">0</span>)
@@ -1238,6 +1241,13 @@ async function probeProxy() {
   return proxyOk;
 }
 
+// Résultats des tests faits depuis cet appareil (persistés : un flux mort le
+// reste rarement vivant d'une heure à l'autre, inutile de re-tester à chaque fois).
+const checkKey = "yazzy_checks";
+const savedChecks = (() => {
+  try { return JSON.parse(localStorage.getItem(checkKey) || "{}"); } catch { return {}; }
+})();
+
 const state = {
   channels: [], countries: {}, categories: {}, epg: {}, hot: { programs: [] },
   q: "", cat: "", country: "", sort: "name", favOnly: false,
@@ -1247,6 +1257,8 @@ const state = {
   // null = pas encore vérifié / pas de fichier : le filtre est alors masqué.
   geoCm: null,
   geoOnly: false,
+  // Mesure faite depuis CET appareil (bouton « Vérifier ») : url -> true/false
+  localCheck: {},
 };
 
 /* ---------- Chargement ---------- */
@@ -1266,6 +1278,7 @@ Promise.all([
   state.hot = hot || { programs: [], matches: [] };
   state.matchs = (matchs && matchs.events) || [];
   state.content = content || {};
+  state.localCheck = savedChecks;
   if (geo && Array.isArray(geo.cm) && geo.cm.length) state.geoCm = new Set(geo.cm);
   $("#footCount").textContent = state.channels.length.toLocaleString();
   // Chaque rendu est isolé : une erreur dans une fonction n'empêche pas les autres
@@ -1499,9 +1512,15 @@ function isHttpOnlyChannel(c) {
 }
 
 // La chaîne a-t-elle au moins un flux vérifié comme joignable depuis ici ?
+// Deux sources : la mesure « pays » (geo.json) et les tests faits sur cet appareil.
 function reachableHere(c) {
-  if (!state.geoCm) return true;
-  return (c.streams || []).some(u => state.geoCm.has(u));
+  const st = c.streams || [];
+  const localOk = st.some(u => state.localCheck[u] === true);
+  if (localOk) return true;
+  const localTried = st.every(u => state.localCheck[u] === false);
+  if (localTried) return false;               // testé ici : tous morts
+  if (!state.geoCm) return true;              // aucune mesure connue
+  return st.some(u => state.geoCm.has(u));
 }
 
 function applyFilters() {
@@ -1528,7 +1547,8 @@ function applyFilters() {
   });
   const geoBtn = $("#geoBtn");
   if (geoBtn) {
-    // Le bouton n'apparaît que si la vérification « depuis votre pays » existe.
+    // Le bouton « pays » n'apparaît que si la mesure géographique existe ; le
+    // bouton « Vérifier », lui, marche toujours (test depuis l'appareil).
     geoBtn.hidden = !state.geoCm;
     if (state.geoCm) {
       const reach = state.channels.filter(reachableHere).length;
@@ -1664,6 +1684,74 @@ $("#search").addEventListener("input", e => {
   debounceT = setTimeout(() => { state.q = e.target.value; applyFilters(); }, 180);
 });
 $("#countrySel").addEventListener("change", e => { state.country = e.target.value; applyFilters(); });
+/* ---------- Vérification des flux depuis CET appareil ----------
+ * Le test passe par le proxy (sinon le navigateur bloque pour CORS) : on ne
+ * télécharge que les 3 premiers octets d'une playlist, donc c'est très léger.
+ * Un flux qui répond ici répondra dans le lecteur : c'est la seule mesure qui
+ * ne mente pas, puisqu'elle part de la connexion de l'utilisateur. */
+async function checkOne(url) {
+  if (!portReachable(url)) return false;           // port impossible : inutile d'essayer
+  const base = activeProxy();
+  const target = proxyEnabled() && base ? proxyUrl(url, base) : url;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const res = await fetch(target, {
+      signal: ctl.signal,
+      cache: "no-store",
+      headers: { Range: "bytes=0-2047" },
+    });
+    if (!res.ok && res.status !== 206) return false;
+    const buf = await res.arrayBuffer();
+    if (!buf.byteLength) return false;
+    const head = new TextDecoder().decode(buf.slice(0, 16)).trim();
+    // playlist ou manifeste : le lecteur saura le lire
+    // Une playlist (#EXTM3U) ou un manifeste DASH : c'est bien un flux.
+    // Contenu binaire (segments) : accepté aussi, c'est du direct.
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let verifying = false;
+async function verifyChannels() {
+  if (verifying) return;
+  const list = state.currentFiltered.slice(0, 250);   // échantillon gérable
+  if (!list.length) return;
+  verifying = true;
+  const btn = $("#verifyBtn");
+  const label = btn.innerHTML;
+  let done = 0, alive = 0;
+  const queue = list.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const c = queue.shift();
+      let ok = false;
+      for (const u of (c.streams || []).slice(0, 2)) {
+        ok = await checkOne(u);
+        state.localCheck[u] = ok;
+        if (ok) break;
+      }
+      if (ok) alive++;
+      done++;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${done}/${list.length} · ${alive} OK`;
+    }
+  };
+  try { localStorage.setItem(checkKey, JSON.stringify(state.localCheck)); } catch {}
+  await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+  btn.innerHTML = label;
+  verifying = false;
+  try { localStorage.setItem(checkKey, JSON.stringify(state.localCheck)); } catch {}
+  state.geoOnly = true;                 // on garde le bénéfice : seulement le vérifié
+  applyFilters();
+  showMsg(`Vérification terminée : ${alive}/${list.length} chaînes répondent depuis votre connexion. `
+    + `Les autres sont masquées (bouton « Réinitialiser » pour tout revoir).`, 9000);
+}
+
+$("#verifyBtn").addEventListener("click", verifyChannels);
 $("#geoBtn").addEventListener("click", () => {
   state.geoOnly = !state.geoOnly;
   applyFilters();

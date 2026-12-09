@@ -138,7 +138,10 @@ def main():
             if p.scheme in ("http", "https") and p.port in PROXY_PORTS and u not in urls:
                 urls.append(u)
     if LIMIT:
-        urls = urls[:LIMIT]
+        # échantillon aléatoire : un préfixe alphabétique biaiserait le résultat
+        import random
+        random.seed(42)
+        urls = random.sample(urls, min(LIMIT, len(urls)))
     print(f"{len(urls)} flux (ports atteignables) à tester en sortie {COUNTRY}")
 
     # 1) référence : combien répondent depuis la machine actuelle (sans proxy)
