@@ -139,6 +139,7 @@ def load_films():
                 "license": m.get("license"),
                 "source": "Internet Archive (licence ouverte vérifiée)",
             })
+            seen.add(m["title"].lower())
     except Exception as e:
         print(f"  ! films archive : {e}")
     # Dépôt 2 : Wikimedia Commons (commons.json)
@@ -168,7 +169,7 @@ def load_films():
         with open("peertube.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
-            if m["title"].lower() in seen:
+            if not m.get("license") or m["title"].lower() in seen:
                 continue
             seen.add(m["title"].lower())
             out.append({
@@ -695,7 +696,10 @@ def main():
 
     # Filet de sécurité : aucune entrée sans URL de lecture
     for key in ("films", "series", "podcasts", "musique"):
-        content[key] = [m for m in content[key] if m.get("url")]
+        if key == "podcasts":
+            content[key] = [m for m in content[key] if m.get("url") and m.get("rights")]
+        else:
+            content[key] = [m for m in content[key] if m.get("url") and m.get("license")]
 
     total = sum(len(content[k]) for k in
                 ["films", "series", "podcasts", "musique"])
