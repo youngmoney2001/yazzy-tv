@@ -2625,6 +2625,8 @@ function libMeta(m) {
   if (m.episodes) parts.push(m.episodes + " ép.");
   if (m.studio) parts.push(escapeHtml(m.studio));
   if (m.author) parts.push(escapeHtml(m.author));
+  if (m.access) parts.push(escapeHtml(m.access));
+  if (m.region) parts.push(escapeHtml(m.region));
   return parts.join(" · ");
 }
 
@@ -2658,7 +2660,7 @@ function searchLibrary(q) {
   for (const cat of Object.keys(library)) {
     for (const m of library[cat]) {
       const hay = [m.title, m.description, m.author, m.studio,
-                   m.year, m.source, LIB_CAT_LABEL[cat]]
+                   m.year, m.source, m.region, m.access, LIB_CAT_LABEL[cat]]
         .filter(Boolean).join(" ").toLowerCase();
       if (hay.includes(q)) {
         results.push({ item: m, cat });
@@ -2713,6 +2715,7 @@ function buildCard(m, cat) {
       <div class="movie-title" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</div>
       <div class="movie-meta">${libMeta(m)}</div>
       <span class="lib-cat-tag">${LIB_CAT_LABEL[cat]}</span>
+      ${m.external && m.description ? `<div class="movie-meta">${escapeHtml(m.description)}</div>` : ""}
       ${action}
     </div>
   </div>`;
