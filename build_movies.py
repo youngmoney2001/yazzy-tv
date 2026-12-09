@@ -117,7 +117,7 @@ def get_movie(iid):
     if not video:
         return None
     runtime = archive_runtime_seconds(md)
-    if runtime is not None and runtime < 45 * 60:
+    if runtime is None or runtime < 45 * 60:
         return None
 
     poster = f"https://archive.org/services/img/{iid}"
