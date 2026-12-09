@@ -149,12 +149,14 @@ def build():
     print("Library of Congress — films domaine public (API fo=json)…")
     seen = set()
     out = []
+    failures = 0
     for q in QUERIES:
         url = (f"{API}?q={urllib.parse.quote(q)}&fo=json&c={ROWS}"
                f"&fa=online-format:video")
         try:
             data = fetch_json(url)
         except Exception as e:
+            failures += 1
             print(f"  ! requête « {q} » échouée : {e}")
             continue
         results = data.get("results") or []
@@ -183,6 +185,12 @@ def build():
             })
             print(f"  ✓ {title[:50]} ({out[-1]['year'] or '?'})")
         time.sleep(0.5)
+
+    # Toutes les requêtes ont échoué (réseau bloqué, API en panne) : on n'écrit rien
+    # plutôt que de publier un loc.json vide qui appauvrirait le catalogue.
+    if failures == len(QUERIES) and not out:
+        print("\n⚠️ API LOC injoignable : loc.json inchangé (aucune écriture).")
+        return None
 
     data = {
         "generated": "library_of_congress",
