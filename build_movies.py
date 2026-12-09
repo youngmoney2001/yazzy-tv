@@ -14,6 +14,8 @@ import urllib.request
 import urllib.parse
 from datetime import datetime, timezone
 
+from build_content import archive_license, archive_video_file, archive_runtime_seconds
+
 UA = "YazzyTV/1.0"
 ARCHIVE_SEARCH = "https://archive.org/advancedsearch.php"
 ARCHIVE_META = "https://archive.org/metadata/"
@@ -107,40 +109,29 @@ def get_movie(iid):
     year = md.get("year")
     desc = clean_desc(md.get("description", ""))[:180]
 
-    # Trouver un flux vidéo mp4/h264
-    video = None
-    for f in d.get("files", []):
-        fmt = (f.get("format") or "").lower()
-        name = f.get("name", "")
-        if name.lower().endswith((".mp4", ".m4v")) and fmt in ("h.264", "mp4", "mpeg4"):
-            video = f.get("name")
-            break
+    # Internet Archive est un hébergeur, pas une licence : exiger des droits explicites.
+    license_value = archive_license(md)
+    if not license_value:
+        return None
+    video = archive_video_file(d.get("files", []))
     if not video:
         return None
-
-    # Durée (secondes)
-    length = None
-    for f in d.get("files", []):
-        if f.get("name") == video:
-            try:
-                length = float(f.get("length"))
-            except (TypeError, ValueError):
-                length = None
-            break
-    if length is None or length < 45 * 60:  # long-métrage > 45 min
+    runtime = archive_runtime_seconds(md)
+    if runtime is not None and runtime < 45 * 60:
         return None
 
     poster = f"https://archive.org/services/img/{iid}"
-    video_url = f"https://archive.org/download/{iid}/{video}"
+    video_url = f"https://archive.org/download/{iid}/{urllib.parse.quote(video)}"
     return {
         "id": iid,
         "title": title,
         "year": year or "",
-        "duration": round(length / 60),  # minutes
+        "duration": round(runtime / 60) if runtime is not None else None,
         "description": desc,
         "poster": poster,
         "videoUrl": video_url,
-        "source": "archive.org (public domain)",
+        "license": license_value,
+        "source": "archive.org (licence ouverte vérifiée)",
     }
 
 
@@ -166,7 +157,7 @@ def main():
 
     data = {
         "generated": "archive.org",
-        "note": "Films du domaine public, 100 % gratuits et libres de droits",
+        "note": "Films gratuits avec licence ouverte ou domaine public explicitement déclaré",
         "movies": movies,
         "updated": int(datetime.now(timezone.utc).timestamp()),
     }
