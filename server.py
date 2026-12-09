@@ -25,6 +25,31 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36")
 
+# Beaucoup de CDN refusent (403) une requête qui n'a pas l'air d'un navigateur :
+# UA + Accept + Accept-Language + Referer/Origin de la source. C'est LA cause des
+# chaînes qui ne démarrent jamais alors que le lien existe.
+BROWSER_HEADERS = {
+    "User-Agent": UA,
+    "Accept": "*/*",
+    "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+    "Accept-Encoding": "identity",  # pas de gzip : nécessaire pour relire/réécrire les playlists
+    "Connection": "keep-alive",
+}
+
+
+def source_headers(url: str) -> dict:
+    """En-têtes « navigateur venu de la source elle-même » (Referer + Origin)."""
+    h = dict(BROWSER_HEADERS)
+    try:
+        p = urlparse(url)
+        if p.scheme in ("http", "https") and p.netloc:
+            origin = f"{p.scheme}://{p.netloc}"
+            h["Referer"] = origin + "/"
+            h["Origin"] = origin
+    except Exception:
+        pass
+    return h
+
 
 def rewrite_playlist(text: str, base_url: str) -> str:
     """Rewrite toutes les URLs d'une playlist M3U8 pour passer par le proxy.
@@ -152,13 +177,11 @@ class YazzyHandler(SimpleHTTPRequestHandler):
             self.send_error(400, "URL invalide")
             return
         try:
-            req = urllib.request.Request(url, headers={
-                "User-Agent": UA,
-                "Referer": url,
-                "Accept": "*/*",
-                "Accept-Encoding": "identity",  # évite le gzip pour la relecture
-            })
-            with urllib.request.urlopen(req, timeout=45) as resp:
+            req = urllib.request.Request(url, headers=source_headers(url))
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                # URL finale après redirections : les URLs relatives d'une playlist
+                # doivent être résolues par rapport à ELLE, pas à l'URL demandée.
+                final_url = resp.geturl() or url
                 data = resp.read()
                 enc = resp.headers.get("Content-Encoding", "").lower()
                 if "gzip" in enc:
@@ -174,19 +197,21 @@ class YazzyHandler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.close_connection = True
                 # Reécriture des playlists M3U8
-                if "mpegurl" in ctype.lower() or ctype.endswith("m3u8") or ctype == "application/octet-stream" and data.lstrip()[:7] == b"#EXTM3U":
+                if ("mpegurl" in ctype.lower() or ctype.endswith("m3u8")
+                        or data.lstrip()[:7] == b"#EXTM3U"):
                     try:
                         text = data.decode("utf-8", errors="ignore")
-                        self.wfile.write(rewrite_playlist(text, url).encode("utf-8"))
+                        self.wfile.write(rewrite_playlist(text, final_url).encode("utf-8"))
                     except Exception:
                         self.wfile.write(data)
                 else:
                     self.wfile.write(data)
                 self.wfile.flush()
         except urllib.error.HTTPError as e:
+            # 4xx/5xx de la source : signalé tel quel, le client tente le flux suivant
             self.send_error(e.code, f"Source HTTP {e.code}")
         except Exception as e:
-            self.send_error(502, f"Proxy indisponible : {e}")
+            self.send_error(504, f"Flux injoignable : {e}")
 
     def log_message(self, fmt, *args):
         print(f"[{self.address_string()}] {fmt % args}", flush=True)

@@ -1543,6 +1543,9 @@ $("#resetFilters").addEventListener("click", () => {
 /* ---------- MODAL LECTEUR ---------- */
 const modal = $("#modal"), player = $("#player");
 let hls = null, msgTimer = null;
+let streamToken = 0;          // invalide les watchdogs d'un flux précédent
+let streamWatchdog = null;
+let autoplayWanted = true;    // l'utilisateur veut regarder → on force le démarrage
 
 function showMsg(text) {
   const m = $("#playerMsg");
@@ -1580,13 +1583,37 @@ function openChannel(idx) {
   modal.classList.add("open");
   renderEpg(c);
   directFallback = false; // nouvelle chaîne : on retente le proxy
-  loadStream(c, 0);
+  const order = orderedStreams(c);
+  const first = order[0] ?? 0;
+  // Tous les flux bloqués par le contenu mixte (http sur page https) : on le dit
+  // tout de suite au lieu de laisser tourner un lecteur qui ne démarrera jamais.
+  if ((!proxyEnabled() || proxyOk === false) && isMixedContent(c.streams[first])) {
+    showMsg("Ces flux sont en http:// : un site en https ne peut pas les lire. Configurez un proxy (panneau « Lecture directe ») pour les regarder.");
+  }
+  loadStream(c, first);
+}
+
+/* ---------- Choix du meilleur flux ---------- */
+// Une page servie en https ne peut PAS lire un flux http:// : le navigateur
+// bloque le contenu mixte. On écarte ces flux du direct (le proxy, lui, les gère).
+function isMixedContent(u) {
+  return location.protocol === "https:" && /^http:\/\//i.test(u);
+}
+// Ordre des essais : https d'abord, puis le reste. Le flux n°1 est celui qui a
+// le plus de chances de démarrer, donc le lecteur démarre plus vite.
+function orderedStreams(c) {
+  const idx = c.streams.map((u, i) => i);
+  return idx.sort((a, b) => isMixedContent(c.streams[a]) - isMixedContent(c.streams[b]));
 }
 
 function loadStream(c, streamIdx) {
+  // Nettoyage complet de la tentative précédente
+  clearTimeout(streamWatchdog);
   if (hls) { try { hls.destroy(); } catch {} hls = null; }
+  player.onerror = null;
   player.removeAttribute("src");
   player.load();
+  const token = ++streamToken;
   $("#streamInfo").textContent = `Flux ${streamIdx + 1}/${c.streams.length}`;
   const url = c.streams[streamIdx];
   // Passage par le proxy quand il est disponible (CORS + User-Agent + même origine).
@@ -1613,26 +1640,74 @@ function loadStream(c, streamIdx) {
     }
     if (streamIdx + 1 < c.streams.length) {
       showMsg(`Flux ${streamIdx + 1} indisponible : essai du flux suivant…`);
-      setTimeout(() => loadStream(c, streamIdx + 1), 600);
+      // 0 ms : chaque essai coûtait 0,6 s, soit plusieurs secondes d'attente
+      // avant d'atteindre le flux qui marche. Plus d'attente inutile.
+      setTimeout(() => loadStream(c, streamIdx + 1), 0);
     } else {
       showMsg("Aucun flux n'est disponible pour cette chaîne (bloqué ou hors service).");
       $("#playerOverlay").classList.remove("hidden");
     }
   };
 
+  // Watchdog : si rien ne démarre en 12 s, on ne reste pas bloqué à attendre
+  streamWatchdog = setTimeout(() => {
+    if (token !== streamToken) return;
+    if (player.readyState === 0) {
+      showMsg("Le flux met trop de temps à répondre : chaîne suivante…");
+      onError();
+    }
+  }, 12000);
+
+  // Démarrage effectif (appelé dès que HLS a des données, pas seulement le manifest)
+  const startPlayback = () => {
+    if (token !== streamToken) return;
+    const p = player.play();
+    if (p && p.catch) {
+      p.catch(err => {
+        // "NotAllowedError" = démarrage avec son bloqué par le navigateur :
+        // on relance en muet (autorisé) et on laisse les contrôles pour le son.
+        if (autoplayWanted && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+          player.muted = true;
+          player.play().then(() => {
+            showMsg("Lecture démarrée en muet (cliquez sur le lecteur pour le son).");
+          }).catch(() => {});
+        }
+      });
+    }
+  };
+
   player.onerror = onError;
   if (window.Hls && Hls.isSupported() && url.includes(".m3u8")) {
-    hls = new Hls({ maxBufferLength: 30 });
-    hls.on(Hls.Events.ERROR, evt => { if (evt.fatal) onError(); });
-    hls.loadSource(src);
+    hls = new Hls({
+      maxBufferLength: 20,       // 30 s de buffer avant démarrage = démarrage lent
+      maxMaxBufferLength: 40,
+      liveSyncDurationCount: 3,  // se placer au bord du direct
+      manifestLoadingTimeOut: 8000,
+      manifestLoadingMaxRetry: 2,
+      levelLoadingTimeOut: 8000,
+      fragLoadingTimeOut: 12000,
+      fragLoadingMaxRetry: 2,
+      startLevel: -1,            // premier niveau dispo = image plus tôt
+    });
+    hls.on(Hls.Events.ERROR, (evt, data) => {
+      if (!data || !data.fatal) return;
+      // Erreur réseau passagère : un seul essai de reprise avant de changer de flux
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (data.details || "").includes("LoadError")) {
+        try { hls.startLoad(); return; } catch {}
+      }
+      onError();
+    });
+    hls.on(Hls.Events.MANIFEST_PARSED, startPlayback);
+    hls.on(Hls.Events.FRAG_BUFFERED, startPlayback);   // ceinture et bretelles
     hls.attachMedia(player);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(() => {}));
+    hls.loadSource(src);
   } else if (url.includes(".m3u8")) {
     player.src = src; // Safari & dérivés
   } else {
     player.src = src;
-    player.play().catch(() => {});
+    startPlayback();
   }
+  // Le watchdog est posé plus haut : il vaut pour HLS comme pour le direct.
 }
 
 // Relance la chaîne en cours si le lecteur est ouvert (changement de proxy)
@@ -1771,19 +1846,23 @@ $("#playBtn").addEventListener("click", () => {
 });
 $("#prevBtn").addEventListener("click", () => zap(-1));
 $("#nextBtn").addEventListener("click", () => zap(1));
-$("#reloadBtn").addEventListener("click", () => {
-  const c = state.currentFiltered[state.currentIdx];
-  if (c) loadStream(c, 0);
-});
+$("#reloadBtn").addEventListener("click", reloadCurrent);
 function zap(dir) {
   const n = state.currentFiltered.length;
   if (n < 2) return;
   state.currentIdx = (state.currentIdx + dir + n) % n;
   openChannel(state.currentIdx);
 }
+// Les anciens handlers de rechargement pouvaient viser c.streams[0] (souvent un
+// flux mort) : ils passent désormais par le même tri que le démarrage.
+function reloadCurrent() {
+  const c = state.currentFiltered[state.currentIdx];
+  if (c) loadStream(c, orderedStreams(c)[0] ?? 0);
+}
 function closeModal() {
   modal.classList.remove("open");
   exitTvMode();
+  clearTimeout(streamWatchdog);
   if (hls) { try { hls.destroy(); } catch {} hls = null; }
   player.pause();
 }

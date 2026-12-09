@@ -84,6 +84,8 @@ réécriture des playlists) — comme en local.
   - **Internet Archive** → films, séries, musique (domaine public, **jouables**)
   - **Wikimedia Commons** → films, courts-métrages (domaine public, **jouables**)
   - **PeerTube** → vidéos libres (**jouables**)
+  - **Library of Congress** → films domaine public, MP4 directs (**jouables**)
+  - **Europeana** → ~12 000 vidéos européennes `reusability=open` (**jouables**)
   - **iTunes Search API** → podcasts (RSS gratuits, **jouables**)
 - **Session de streaming Firebase** : créez une session de visionnage, partagez le code,
   regardez un film/un podcast en même temps avec présence en temps réel (Firebase
@@ -97,6 +99,7 @@ réécriture des playlists) — comme en local.
 - **Mode TV** : lecteur en **plein écran** avec HUD de zapping
 - **Zapping** entre les chaînes depuis le lecteur
 - **Flux de secours** : si un lien ne répond pas, le lecteur essaie automatiquement le suivant
+  (sans délai artificiel, et en écartant les flux que la page ne peut pas lire)
 - Interface **responsive** (mobile, tablette, TV)
 
 ## 🎨 Charte graphique
@@ -114,8 +117,15 @@ python3 build_data.py      # chaînes + guides + matchs (data.json, epg.json, ho
 python3 build_movies.py    # films 100 % gratuits (movies.json)
 python3 build_commons.py   # films/courts 100 % gratuits (commons.json, Wikimedia Commons)
 python3 build_content.py   # bibliothèque jouable : films, séries, podcasts, musique (content.json)
+python3 build_loc.py         # films domaine public Library of Congress (loc.json)
+python3 build_europeana.py   # vidéos européennes open (europeana.json, clé gratuite)
 python3 clean_unplayable.py  # filet de sécurité : purge tout contenu sans flux de lecture
 ```
+
+> **Automatisation** : `.github/workflows/refresh-data.yml` régénère tout le
+> catalogue **chaque lundi** (et sur demande dans l'onglet *Actions*), puis committe
+> les JSON. Pour Europeana, ajoutez `EUROPEANA_API_KEY` dans
+> *Settings → Secrets and variables → Actions* (sans la clé, l'étape est ignorée).
 
 - `build_data.py` régénère `data.json`, `epg.json`, `hot.json` et `matchs.json`.
 - `build_movies.py` récupère les longs-métrages **domaine public** d'Internet Archive
@@ -165,6 +175,31 @@ Deux solutions, aucune n'est payante :
 
 Pour éviter l'erreur à chaque fois, vérifiez que `firebase.json` n'a pas de `rewrite`
 vers `streamProxy` (c'est le cas par défaut ici) : Hosting est alors seul ciblé.
+
+## ⏱️ Pourquoi une chaîne met du temps à démarrer (et ce qui a été corrigé)
+
+Diagnostic des causes réelles, dans l'ordre d'impact :
+
+1. **Contenu mixte (1 483 chaînes, 15 % du catalogue)** : sur une page `https://`,
+   le navigateur **refuse** un flux `http://`. Le lecteur tournait dans le vide puis
+   affichait « aucun flux disponible ». → Les flux `http` sont maintenant triés en
+   dernier, signalés à l'ouverture, et lisibles via le proxy (qui, lui, peut les
+   récupérer) ou via le proxy externe.
+2. **Délai artificiel entre les essais (0,6 s × jusqu'à 3 flux)**, + un repli proxy
+   supplémentaire de 0,4 s : jusqu'à ≈2 s d'attente *avant* même de contacter le
+   bon flux. → Passage immédiat au flux suivant.
+3. **Buffer trop gros** : HLS.js était réglé sur `maxBufferLength: 30` (30 s de vidéo
+   avant de démarrer). → 20 s, au bord du direct (`liveSyncDurationCount: 3`),
+   timeouts courts, premier niveau disponible (`startLevel: -1`).
+4. **Démarrage avec son bloqué** (`NotAllowedError`) : le `play()` échouait
+   silencieusement, l'écran restait sur le gros bouton play. → Relance automatique
+   en muet + message clair.
+5. **Attente infinie** quand la source ne répond pas : → watchdog de 12 s qui passe
+   au flux suivant, et une seule reprise réseau sur erreur passagère HLS.
+6. **Côté proxy** : en-têtes incomplets (beaucoup de CDN renvoient 403 sans
+   `Origin`/`Accept-Language`), timeout de 45 s, et URLs relatives d'une playlist
+   résolues sur la mauvaise base après redirection. → En-têtes navigateur complets,
+   timeout 20 s, réécriture basée sur l'URL finale.
 
 ## ⚠️ Remarques
 

@@ -121,7 +121,42 @@ def load_films():
             })
     except Exception as e:
         print(f"  ! films peertube : {e}")
-    print(f"  Films : {len(out)} (Internet Archive + Wikimedia + PeerTube)")
+    # Dépôts 4 et 5 : Library of Congress (loc.json) et Europeana (europeana.json).
+    # Ces fichiers sont produits par build_loc.py / build_europeana.py ; s'ils sont
+    # absents, on continue sans erreur (aucune régression du catalogue existant).
+    for path, src_label in (("loc.json", "Library of Congress (domaine public)"),
+                            ("europeana.json", "Europeana (archives européennes, droits ouverts)")):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            continue
+        except Exception as e:
+            print(f"  ! {path} illisible : {e}")
+            continue
+        added = 0
+        for m in data.get("movies", []):
+            if not m.get("url"):
+                continue  # jamais de fiche sans flux
+            if m["title"].lower() in seen:
+                continue
+            seen.add(m["title"].lower())
+            out.append({
+                "id": m.get("id") or f"ext-{len(out)}",
+                "title": m["title"],
+                "year": m.get("year"),
+                "duration": m.get("duration"),
+                "description": clean_desc(m.get("description", "")),
+                "poster": m.get("poster"),
+                # https obligatoire : sinon le navigateur bloque le flux (contenu mixte)
+                "url": str(m["url"]).replace("http://", "https://", 1),
+                "playable": True,
+                "source": src_label,
+            })
+            added += 1
+        print(f"  + {added} depuis {path}")
+
+    print(f"  Films : {len(out)} (Internet Archive + Wikimedia + PeerTube + LOC + Europeana)")
     return out
 
 
