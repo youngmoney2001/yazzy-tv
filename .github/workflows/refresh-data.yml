@@ -1,15 +1,20 @@
 name: Rafraîchir les données Yazzy TV
 
-# Le catalogue (chaînes, EPG, films, podcasts) vieillit vite : ce workflow le
-# régénère chaque semaine et sur demande, puis committe les JSON mis à jour.
-# Places gratuites : 2 000 min/mois sur les runners publics (largement assez).
+# Régénère le catalogue (chaînes, EPG, films, podcasts) et le committe.
+#
+# ⚠️ Règle de sécurité : les fichiers produits par les APIs externes peuvent être
+# incomplets (API qui limite, réponse partielle, panne réseau). On ne remplace donc
+# JAMAIS un JSON existant par une version plus pauvre : chaque étape vérifie que le
+# nouveau fichier contient au moins autant d'entrées que l'ancien, sinon elle est
+# annulée et l'ancien fichier est restauré. C'est ce qui évite de perdre le
+# catalogue (incident du 2026-12-09 : 1 565 → 249 contenus en une exécution).
 
 on:
   schedule:
-    - cron: "0 3 * * 1"      # chaque lundi 03:00 UTC
+    - cron: "0 3 * * 1"       # chaque lundi 03:00 UTC
   push:
-    branches: [main]         # se relance à chaque mise à jour de main
-  workflow_dispatch:          # bouton « Run workflow » manuel
+    branches: [main]          # relance après chaque mise à jour de main
+  workflow_dispatch:           # bouton « Run workflow » manuel
 
 permissions:
   contents: write
@@ -21,7 +26,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,6 +35,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # ---------------------------------------------------------------- garde-fou
+      - name: Garde-fou — aucun fichier ne peut rétrécir
+        id: guard
+        run: |
+          mkdir -p .baseline
+          cp -f data.json epg.json hot.json matchs.json movies.json commons.json \
+                peertube.json content.json .baseline/ 2>/dev/null || true
+          ls -la .baseline | tail -n +2
 
       - name: Chaînes + EPG + programmes chauds + matchs
         run: python3 build_data.py || echo "::warning::build_data.py a échoué"
@@ -41,7 +55,7 @@ jobs:
         run: python3 build_commons.py || echo "::warning::build_commons.py a échoué"
 
       - name: Library of Congress
-        run: python3 build_loc.py || echo "::warning::build_loc.py a échoué"
+        run: python3 build_loc.py
 
       - name: PeerTube
         run: python3 build_peertube.py || echo "::warning::build_peertube.py a échoué"
@@ -51,7 +65,7 @@ jobs:
           EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
         run: |
           if [ -z "$EUROPEANA_API_KEY" ]; then
-            echo "EUROPEANA_API_KEY absente : étape ignorée (ajoutez-la dans Settings → Secrets)"
+            echo "EUROPEANA_API_KEY absente : étape ignorée (Settings → Secrets → Actions)"
           else
             python3 build_europeana.py || echo "::warning::build_europeana.py a échoué"
           fi
@@ -62,19 +76,51 @@ jobs:
       - name: Purge du contenu non jouable (règle du projet)
         run: python3 clean_unplayable.py
 
-      - name: Vérification
+      # --------------------------------------------------- vérification + rollback
+      - name: Vérification et restauration si le catalogue a rétréci
         run: |
           python3 - <<'PY'
-          import json
-          c = json.load(open("content.json"))
-          bad = []
+          import json, os, shutil, sys
+
+          # nombre d'entrées utiles d'un fichier JSON
+          def count(path):
+              try:
+                  d = json.load(open(path, encoding="utf-8"))
+              except Exception:
+                  return -1
+              if isinstance(d, list):
+                  return len(d)
+              return sum(len(v) for v in d.values() if isinstance(v, list)) or len(d)
+
+          # fichiers où une baisse est TOUJOURS suspecte (le catalogue ne doit pas maigrir)
+          protected = ["content.json", "movies.json", "commons.json", "peertube.json",
+                       "data.json"]
+          problems = []
+          for f in protected:
+              old = count(os.path.join(".baseline", f))
+              new = count(f)
+              if old <= 0:
+                  continue
+              if new < old:
+                  problems.append(f"{f}: {old} → {new}")
+                  shutil.copyfile(os.path.join(".baseline", f), f)  # rollback
+          # contrôle de la règle « que du jouable »
+          c = json.load(open("content.json", encoding="utf-8"))
+          bad = [m for v in c.values() if isinstance(v, list) for m in v if not m.get("url")]
+          if bad:
+              sys.exit(f"{len(bad)} entrées sans URL publiées")
+          if problems:
+              print("::warning::Fichiers restaurés (nouvelles données plus pauvres) :")
+              for p in problems:
+                  print("  -", p)
+          else:
+              print("Aucun rétrécissement détecté.")
           for k, v in c.items():
               if isinstance(v, list):
-                  bad += [m for m in v if not m.get("url")]
-          print("clés:", [k for k in c if isinstance(c[k], list)])
-          print("total jouable:", sum(len(v) for v in c.values() if isinstance(v, list)))
-          print("entrées sans flux:", len(bad))
-          assert not bad, "des entrées sans URL sont publiées"
+                  print(f"  {k:10} {len(v)}")
+          total = sum(len(v) for v in c.values() if isinstance(v, list))
+          print("TOTAL jouable :", total)
+          assert total > 0, "catalogue vide"
           PY
 
       - name: Commit des données
