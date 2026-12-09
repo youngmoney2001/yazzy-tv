@@ -2,14 +2,10 @@ name: Rafraîchir les données Yazzy TV
 
 # Régénère le catalogue (chaînes, EPG, films, podcasts) et le committe.
 #
-# ⚠️ Règle de sécurité : les fichiers produits par les APIs externes peuvent être
-# incomplets (API qui limite, réponse partielle, panne réseau). On ne remplace donc
-# JAMAIS un JSON existant par une version plus pauvre : chaque étape vérifie que le
-# nouveau fichier contient au moins autant d'entrées que l'ancien, sinon elle est
-# annulée et l'ancien fichier est restauré. C'est ce qui évite de perdre le
-# catalogue (incident du 2026-12-09 : 1 565 → 249 contenus en une exécution).
-# data.json est vérifié à part : build_data.py ne garde que les flux qui
-# répondent vraiment (chaînes muettes = « aucun flux pour la lecture »).
+# Les catalogues audiovisuels sont désormais filtrés sur les droits déclarés.
+# Une baisse de volume est acceptable si elle élimine des œuvres sans licence
+# documentée ; la publication est bloquée si les URL, licences ou droits RSS
+# requis sont absents. data.json conserve son garde-fou de volume séparé.
 
 on:
   schedule:
@@ -89,7 +85,7 @@ jobs:
       # Indispensable : sur un runner neuf, l'ancien et le nouveau fichier peuvent
       # être tous deux appauvris — l'ancien garde-fou ne voyait que la différence
       # locale, d'où la perte 1 565 → 249 au run #1.
-      - name: Vérification et restauration si le catalogue a rétréci
+      - name: Validation des URL et des droits du catalogue
         run: |
           python3 - <<'PY'
           import json, os, shutil, subprocess, sys
