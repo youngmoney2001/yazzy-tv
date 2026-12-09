@@ -409,10 +409,14 @@ def main():
                     urls_known.add(c["streams"][0])
                     links_added += 1
                 continue
+            # Même règle que pour les chaînes iptv-org : on ordonne les flux et on
+            # garde un flux sur port joignable en tête (sinon FIFA+ etc. héritent
+            # d'une adresse que le proxy ne peut pas ouvrir).
+            links = sorted(c["streams"][:3], key=lambda u: 0 if proxy_reachable(u) else 1)
             out.append({
                 "id": c["id"], "name": c["name"], "logo": c.get("logo", ""),
                 "country": c.get("country", ""), "cats": c.get("cats") or ["general"],
-                "streams": c["streams"][:3],
+                "streams": links,
             })
             urls_known.update(c["streams"])
             by_name[key] = out[-1]
@@ -430,6 +434,12 @@ def main():
     out = [c for c in out if c["streams"]]
     print(f"✅ {len(alive)}/{len(all_urls)} flux répondent · "
           f"{before - len(out)} chaînes sans flux vivant retirées")
+
+    # Dernier passage : même les flux ajoutés après coup (FAST, fournisseurs)
+    # sont réordonnés — la promesse « le flux qui marche en premier » doit tenir
+    # pour tous, pas seulement pour les chaînes iptv-org.
+    for c in out:
+        c["streams"].sort(key=lambda u: 0 if proxy_reachable(u) else 1)
 
     out.sort(key=lambda c: c["name"].lower())
 

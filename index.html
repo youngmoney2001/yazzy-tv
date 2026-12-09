@@ -701,6 +701,25 @@
   .select-wrap select option { background: var(--card); color: var(--white); }
   .filters-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
   .count-badge { color: var(--gray); font-size: 13px; }
+  /* --- État de lecture annoncé sur chaque vignette ----------------------- */
+  .play-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-bottom: 6px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: .2px;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(255, 255, 255, .12); pointer-events: none;
+  }
+  .play-badge.ok   { color: #4ade80; border-color: rgba(74, 222, 128, .35); }
+  .play-badge.meh  { color: #fbbf24; border-color: rgba(251, 191, 36, .35); }
+  .play-badge.dead { color: #f87171; border-color: rgba(248, 113, 113, .35); }
+  .dead-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; color: var(--gray); cursor: pointer; user-select: none;
+    white-space: nowrap;
+  }
+  .dead-toggle input { accent-color: var(--blue); width: 14px; height: 14px; cursor: pointer; }
+  @media (max-width: 760px) { .dead-toggle { white-space: normal; max-width: 210px; font-size: 12px; } }
 
   /* ============ GRILLE ============ */
   .grid {
@@ -1015,7 +1034,7 @@
     </div>
     <div class="select-wrap">
       <button class="btn btn-ghost" id="verifyBtn" title="Tester les flux depuis votre connexion">
-        <i class="fa-solid fa-satellite-dish"></i> Vérifier
+        <i class="fa-solid fa-satellite-dish"></i> <span id="verifyLabel">Vérifier</span>
       </button>
       <button class="btn btn-ghost chip-geo" id="geoBtn" hidden
               title="N'afficher que les chaînes qui répondent depuis votre pays">
@@ -1027,6 +1046,9 @@
         <option value="epg">Chaînes avec guide</option>
         <option value="random">Aléatoire</option>
       </select>
+      <label class="dead-toggle" title="Les chaînes écartées sont seulement rangées en bas : rien n'est supprimé du catalogue">
+        <input type="checkbox" id="showDead"> Afficher aussi les chaînes sans lecture fiable
+      </label>
     </div>
     <button class="btn btn-ghost" id="resetFilters" style="padding:8px 14px; font-size:13px;"><i class="fa-solid fa-xmark"></i> Réinitialiser</button>
     <span class="count-badge" id="countBadge"></span>
@@ -1511,6 +1533,51 @@ function isHttpOnlyChannel(c) {
   return st.length > 0 && st.every(u => /^http:\/\//i.test(u));
 }
 
+// Un flux est-il « lisible » au sens strict : https + port que le Worker sait
+// joindre ? C'est le plafond technique mesuré (7 875 chaînes sur 9 507).
+function strictPlayable(u) {
+  return /^https:\/\//i.test(u) && portReachable(u);
+}
+
+// Cœur de la promesse « les chaînes qui ne marchent pas passent en bas » :
+// 0 = lecture probable, 1 = douteuse (http seul, port exotique), 2 = testée
+// depuis cet appareil et morte. Le tri secondaire reste le tri choisi par
+// l'utilisateur, donc rien ne disparaît jamais du catalogue.
+function playRank(c) {
+  const st = (c.streams || []).filter(Boolean);
+  if (!st.length) return 2;
+  if (st.some(u => state.localCheck[u] === true)) return 0;   // vérifiée vivante ici
+  if (st.every(u => state.localCheck[u] === false)) return 2; // vérifiée morte ici
+  return st.some(strictPlayable) ? 0 : 1;
+}
+
+// Pastille affichée sur la vignette : la promesse « on te dit ce qui marche »
+// devient visible, sans jamais retirer une chaîne du catalogue.
+function playBadge(c) {
+  const rank = playRank(c);
+  const st = c.streams || [];
+  if (rank === 0) {
+    if (st.some(u => state.localCheck[u] === true))
+      return `<span class="play-badge ok" title="Testée depuis votre connexion : elle répond"><i class="fa-solid fa-circle-check"></i> vérifiée</span>`;
+    return `<span class="play-badge ok" title="Flux https sur un port que le proxy sait joindre"><i class="fa-solid fa-circle-check"></i> lecture probable</span>`;
+  }
+  if (rank === 1)
+    return `<span class="play-badge meh" title="Flux http seulement, ou port que le proxy ne peut pas joindre : la lecture peut échouer"><i class="fa-solid fa-circle-exclamation"></i> incertaine</span>`;
+  return `<span class="play-badge dead" title="Testée depuis votre connexion : aucun de ses flux n'a répondu"><i class="fa-solid fa-circle-xmark"></i> ne répond pas</span>`;
+}
+
+// Compte les chaînes testées sur CET appareil (pour l'indicateur du bouton).
+function localStats() {
+  const checked = new Set(), alive = new Set();
+  for (const c of state.channels) {
+    for (const u of c.streams || []) {
+      if (state.localCheck[u] === true) { checked.add(u); alive.add(u); }
+      else if (state.localCheck[u] === false) checked.add(u);
+    }
+  }
+  return { checked: checked.size, alive: alive.size };
+}
+
 // La chaîne a-t-elle au moins un flux vérifié comme joignable depuis ici ?
 // Deux sources : la mesure « pays » (geo.json) et les tests faits sur cet appareil.
 function reachableHere(c) {
@@ -1525,19 +1592,24 @@ function reachableHere(c) {
 
 function applyFilters() {
   const q = state.q.trim().toLowerCase();
+  let hiddenDead = 0;          // chaînes rangées hors vue (jamais supprimées)
   state.currentFiltered = state.channels.filter(c => {
     if (state.geoOnly && !reachableHere(c)) return false;
     if (state.favOnly && !favs.includes(c.id)) return false;
     if (state.cat && !c.cats.includes(state.cat)) return false;
     if (state.country && c.country !== state.country) return false;
     if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q)) return false;
+    // Rien n'est supprimé du catalogue : les chaînes sans lecture fiable sont
+    // seulement masquées (et comptées), la case « Afficher aussi… » les ramène.
+    if (!state.showDead && playRank(c) === 2) { hiddenDead++; return false; }
     return true;
   });
   const s = state.sort;
   state.currentFiltered.sort((a, b) => {
-    // 1er critère, toujours : les chaînes http-only passent en bas. Un seul
-    // comparateur (et non deux tris successifs, qui s'annuleraient).
-    const group = (isHttpOnlyChannel(a) ? 1 : 0) - (isHttpOnlyChannel(b) ? 1 : 0);
+    // 1er critère, toujours : les chaînes qui ne peuvent pas lire passent en bas
+    // (et restent visibles : on les range, on ne les supprime pas). Un seul
+    // comparateur — et non deux tris successifs, qui s'annuleraient.
+    const group = playRank(a) - playRank(b);
     if (group) return group;
     if (s === "name") return a.name.localeCompare(b.name, "fr");
     if (s === "country") return (a.country + a.name).localeCompare(b.country + b.name, "fr");
@@ -1545,6 +1617,19 @@ function applyFilters() {
     if (s === "random") return Math.random() - .5;
     return 0;
   });
+  // Libellé du bouton « Vérifier » : dès qu'une mesure existe sur cet appareil,
+  // on affiche le chiffre (mesuré, jamais estimé).
+  const vLabel = $("#verifyLabel");
+  if (vLabel) {
+    const st = localStats();
+    if (st.checked) {
+      vLabel.textContent = `Vérifier · ${st.alive}/${st.checked} OK`;
+      $("#verifyBtn").style.borderColor = "rgba(74, 222, 128, .45)";
+      $("#verifyBtn").style.color = "#86efac";
+    } else {
+      vLabel.textContent = "Vérifier";
+    }
+  }
   const geoBtn = $("#geoBtn");
   if (geoBtn) {
     // Le bouton « pays » n'apparaît que si la mesure géographique existe ; le
@@ -1560,7 +1645,11 @@ function applyFilters() {
   }
   renderGrid();
   const n = state.currentFiltered.length;
-  $("#countBadge").textContent = `${n.toLocaleString()} chaîne${n > 1 ? "s" : ""} trouvée${n > 1 ? "s" : ""}`;
+  const down = hiddenDead;
+  const deadToggle = $("#showDead");
+  if (deadToggle) deadToggle.checked = state.showDead;
+  $("#countBadge").textContent = `${n.toLocaleString()} chaîne${n > 1 ? "s" : ""} trouvée${n > 1 ? "s" : ""}`
+    + (down && !state.showDead ? ` · ${down.toLocaleString()} sans lecture fiable masquée${down > 1 ? "s" : ""}` : "");
 }
 
 function renderGrid() {
@@ -1597,6 +1686,7 @@ function makeCard(c, idx, hotNow) {
       ${favs.includes(c.id) ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>'}
     </button>
     <div class="card-body">
+      ${playBadge(c)}
       <div class="card-name">${escapeHtml(c.name)}</div>
       <div class="card-country">${flagHtml(c.country)} ${escapeHtml(c.country ? (state.countries[c.country] || c.country) : "International")}</div>
       ${p ? `<div class="card-program"><span class="epg-dot"></span>${fmtTime(p[0])} · ${escapeHtml(p[2])}</div>` : ""}
@@ -1719,11 +1809,15 @@ async function checkOne(url) {
 let verifying = false;
 async function verifyChannels() {
   if (verifying) return;
-  const list = state.currentFiltered.slice(0, 250);   // échantillon gérable
+  // On teste en priorité les chaînes jamais mesurées (sinon un second clic
+  // retesterait les mêmes), sur un lot plus large : 400 chaînes, 6 en parallèle.
+  const untested = c => !(c.streams || []).some(u => u in state.localCheck);
+  const pool = state.currentFiltered.slice();
+  const list = pool.filter(untested).concat(pool.filter(c => !untested(c))).slice(0, 400);
   if (!list.length) return;
   verifying = true;
   const btn = $("#verifyBtn");
-  const label = btn.innerHTML;
+  btn.querySelector("i").className = "fa-solid fa-spinner fa-spin";
   let done = 0, alive = 0;
   const queue = list.slice();
   const worker = async () => {
@@ -1737,21 +1831,34 @@ async function verifyChannels() {
       }
       if (ok) alive++;
       done++;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${done}/${list.length} · ${alive} OK`;
+      btn.querySelector("i").className = "fa-solid fa-spinner fa-spin";
+      const liveLabel = $("#verifyLabel");
+      if (liveLabel) liveLabel.textContent = `${done}/${list.length} · ${alive} OK`;
     }
   };
   try { localStorage.setItem(checkKey, JSON.stringify(state.localCheck)); } catch {}
   await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
-  btn.innerHTML = label;
+  btn.querySelector("i").className = "fa-solid fa-satellite-dish";
   verifying = false;
   try { localStorage.setItem(checkKey, JSON.stringify(state.localCheck)); } catch {}
   state.geoOnly = true;                 // on garde le bénéfice : seulement le vérifié
   applyFilters();
   showMsg(`Vérification terminée : ${alive}/${list.length} chaînes répondent depuis votre connexion. `
-    + `Les autres sont masquées (bouton « Réinitialiser » pour tout revoir).`, 9000);
+    + `Les chaînes déjà testées et muettes restent en bas, jamais supprimées : `
+    + `cochez « Afficher aussi les chaînes sans lecture fiable » pour les revoir.`, 9000);
 }
 
-$("#verifyBtn").addEventListener("click", verifyChannels);
+$("#verifyBtn").addEventListener("click", () => {
+  const { checked } = localStats();
+  // Toutes les chaînes affichées sont déjà testées : on demande confirmation
+  // avant de relancer (une mesure = 400 requêtes légères, mais autant le dire).
+  if (checked && state.currentFiltered.every(c => c.streams.every(u => u in state.localCheck))) {
+    if (!confirm(`Toutes les chaînes affichées ont déjà été testées (${checked} flux). `
+      + `Relancer pour rafraîchir la mesure ?`)) return;
+  }
+  verifyChannels();
+});
+$("#showDead").addEventListener("change", e => { state.showDead = e.target.checked; applyFilters(); });
 $("#geoBtn").addEventListener("click", () => {
   state.geoOnly = !state.geoOnly;
   applyFilters();
@@ -1759,8 +1866,9 @@ $("#geoBtn").addEventListener("click", () => {
 $("#sortSel").addEventListener("change", e => { state.sort = e.target.value; applyFilters(); });
 $("#resetFilters").addEventListener("click", () => {
   state.q = state.cat = state.country = ""; state.favOnly = false; state.sort = "name";
-  state.geoOnly = false;
+  state.geoOnly = false; state.showDead = false;
   $("#search").value = ""; $("#countrySel").value = ""; $("#sortSel").value = "name";
+  $("#showDead").checked = false;
   $("#favToggle").style.background = ""; $("#favToggle").style.color = "";
   updateChips(); applyFilters();
 });
@@ -1819,6 +1927,11 @@ function openChannel(idx) {
   if (noReachableStream(c)) {
     showMsg(`${c.name} : ses adresses utilisent un port que le proxy ne peut pas joindre `
       + `(la source la publie hors des ports standards). Chaîne indisponible ici.`, 7000);
+  } else if (playRank(c) === 2) {
+    // Déjà testée depuis cet appareil et muette : on le dit franchement plutôt
+    // que de laisser un lecteur tourner dans le vide.
+    showMsg(`${c.name} : testée depuis votre connexion, elle n'a pas répondu `
+      + `(source hors ligne ou géobloquée). Le lecteur va quand même réessayer.`, 7000);
   } else if ((!proxyEnabled() || proxyOk === false) && isMixedContent(c.streams[first])) {
     showMsg("Ces flux sont en http:// : un site en https ne peut pas les lire. Configurez un proxy (panneau « Lecture directe ») pour les regarder.");
   }

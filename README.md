@@ -1,8 +1,9 @@
 # 📺 Yazzy TV — Portail TV gratuit
 
-Un portail web style « Netflix gratuit » qui donne accès à **plus de 10 000 chaînes de télévision
-publiques du monde entier** en direct, directement dans le navigateur. Aucune inscription,
-aucun abonnement. **Chaîne à la une**, **guide des programmes** et **mode TV plein écran** inclus.
+Un portail web style « Netflix gratuit » qui réunit **9 500 chaînes de télévision publiques du
+monde entier** en direct dans le navigateur — dont **7 875 techniquement lisibles** (chiffre
+mesuré, pas une promesse : le reste est géobloqué par son diffuseur ou publié sur un port que
+le proxy ne peut pas joindre). Aucune inscription, aucun abonnement. **Chaîne à la une**, **guide des programmes** et **mode TV plein écran** inclus.
 
 Les données (chaînes, logos, flux, guide TV) proviennent du projet open source
 [iptv-org](https://github.com/iptv-org/iptv) (licence CC0).
@@ -340,16 +341,28 @@ le but du site).
 Workflow dédié `.github/workflows/geo-check.yml` (manuel, hebdomadaire, ou en
 poussant `.geo-run`) : il ne bloque jamais le rafraîchissement du catalogue.
 
-3. **Chiffres honnêtes sur ce qui est lisible.** Sur les 9 521 chaînes publiées :
-   **7 898 (82 %) sont techniquement lisibles** (https + port autorisé) — le
+3. **Chiffres honnêtes sur ce qui est lisible.** Sur les 9 507 chaînes publiées :
+   **7 875 (82 %) sont techniquement lisibles** (https + port autorisé) — le
    reste est bloqué d'office (http sur page sécurisée, port exotique). Parmi ces
-   7 898, **2 737 passent par un CDN/relais qui ne filtre pas par pays** ; les
+   7 875, **2 737 passent par un CDN/relais qui ne filtre pas par pays** ; les
    **5 161 autres** dépendent du géoblocage de leur diffuseur. Le proxy ne peut
-   rien contre ce dernier point.
-4. **Bouton « Vérifier »** : teste les chaînes affichées **depuis votre propre
-   connexion** (3 premiers Ko via le proxy, 6 en parallèle, résultat mémorisé).
-   C'est la seule mesure qui ne peut pas mentir, puisqu'elle part de votre
-   réseau. Les chaînes qui ne répondent pas sont masquées ensuite.
+   rien contre ce dernier point : **un catalogue de 9 500 chaînes n'est pas une
+   promesse de 9 500 chaînes regardables.**
+4. **Bouton « Vérifier »** : teste les chaînes **depuis votre propre connexion**
+   (3 Ko via le proxy, 6 en parallèle, 400 chaînes par clic, en commençant par
+   celles jamais testées, résultat mémorisé dans le navigateur). C'est la seule
+   mesure qui ne peut pas mentir, puisqu'elle part de votre réseau. Le bouton
+   affiche ensuite `Vérifier · X/N OK`.
+5. **Ce que le site affiche, et ce qu'il ne cache pas.** Chaque vignette porte
+   une pastille :
+   - 🟢 **vérifiée** — testée depuis votre appareil, elle a répondu ;
+   - 🟢 **lecture probable** — flux https sur un port que le proxy sait joindre ;
+   - 🟡 **incertaine** — http seulement, ou port que le proxy ne peut pas joindre ;
+   - 🔴 **ne répond pas** — testée depuis votre appareil, aucun flux vivant.
+   Les 🔴 sont **rangées en bas puis masquées** (jamais supprimées) ; la case
+   **« Afficher aussi les chaînes sans lecture fiable »** les fait réapparaître,
+   et l'entête indique combien sont hors vue (« N sans lecture fiable »).
+   Autrement dit : le site range et annonce, il ne fait pas semblant.
 
 > Pour les autres chaînes (US, IN, RU…), seule une connexion sortant du pays
 > concerné fonctionnerait — c'est-à-dire un VPN installé **sur l'appareil**, pas
