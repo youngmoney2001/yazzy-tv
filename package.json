@@ -5,7 +5,8 @@
   "main": "firebase-app-compat.js",
   "scripts": {
     "test": "node tests/play-rank.test.mjs",
-    "serve": "python3 -m http.server 8000 --bind 0.0.0.0"
+    "serve": "python3 -m http.server 8000 --bind 0.0.0.0",
+    "stats": "python3 stats.py"
   },
   "keywords": [],
   "author": "",

@@ -1,9 +1,10 @@
 # 📺 Yazzy TV — Portail TV gratuit
 
 Un portail web style « Netflix gratuit » qui réunit **9 500 chaînes de télévision publiques du
-monde entier** en direct dans le navigateur — dont **7 911 techniquement lisibles** (chiffre
-mesuré, pas une promesse : le reste est géobloqué par son diffuseur ou publié sur un port que
-le proxy ne peut pas joindre). Aucune inscription, aucun abonnement. **Chaîne à la une**, **guide des programmes** et **mode TV plein écran** inclus.
+monde entier** en direct dans le navigateur — dont environ **82 % techniquement lisibles**
+(chiffre mesuré par `python3 stats.py`, pas une promesse : le reste est géobloqué par son
+diffuseur ou publié sur un port que le proxy ne peut pas joindre). Aucune inscription, aucun
+abonnement. **Chaîne à la une**, **guide des programmes** et **mode TV plein écran** inclus.
 
 Les données (chaînes, logos, flux, guide TV) proviennent du projet open source
 [iptv-org](https://github.com/iptv-org/iptv) (licence CC0).
@@ -341,14 +342,22 @@ le but du site).
 Workflow dédié `.github/workflows/geo-check.yml` (manuel, hebdomadaire, ou en
 poussant `.geo-run`) : il ne bloque jamais le rafraîchissement du catalogue.
 
-3. **Chiffres honnêtes sur ce qui est lisible.** Sur les 9 533 chaînes publiées :
-   **7 911 (82 %) sont techniquement lisibles** (https + port autorisé) — le
-   reste est bloqué d'office (http sur page sécurisée, port exotique). Parmi
-   ces 7 911, **4 091 passent par un CDN ou un relais** (Wurl, Pluto, Samsung,
-   Amagi, Fastly…) qui ne filtre généralement pas par pays ; les **3 820 autres**
-   sont servies en direct et dépendent du géoblocage de leur diffuseur. Le proxy ne peut
-   rien contre ce dernier point : **un catalogue de 9 500 chaînes n'est pas une
-   promesse de 9 500 chaînes regardables.**
+3. **Chiffres honnêtes, recalculés à la demande.** Ils changent à chaque
+   rafraîchissement, donc ils ne sont pas écrits en dur ici :
+
+   ```bash
+   python3 stats.py          # tableau lisible
+   python3 stats.py --json   # pour un script
+   ```
+
+   Ordre de grandeur mesuré : **~9 500 chaînes publiées, dont ~7 900 (82 %)
+   techniquement lisibles** (https + port autorisé). Le reste est bloqué
+   d'office (http sur page sécurisée, port exotique). Parmi les lisibles, un tiers
+   environ passe par un CDN/relais (Wurl, Pluto, Samsung, Amagi…) qui ne filtre
+   généralement pas par pays ; les autres sont servies en direct et dépendent du
+   géoblocage de leur diffuseur. Le proxy ne peut rien contre ce dernier point :
+   **un catalogue de 9 500 chaînes n'est pas une promesse de 9 500 chaînes
+   regardables.**
 4. **Bouton « Vérifier »** : teste les chaînes **depuis votre propre connexion**
    (3 Ko via le proxy, 6 en parallèle, 400 chaînes par clic, en commençant par
    celles jamais testées, résultat mémorisé dans le navigateur). C'est la seule
@@ -373,6 +382,7 @@ poussant `.geo-run`) : il ne bloque jamais le rafraîchissement du catalogue.
 
 ```bash
 npm test          # 27 vérifications, aucune dépendance (Node 18+)
+npm run stats     # chiffres mesurés sur data.json (chaînes, lisibles, CDN)
 ```
 
 `tests/play-rank.test.mjs` extrait les fonctions directement depuis `index.html`
