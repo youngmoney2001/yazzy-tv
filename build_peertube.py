@@ -109,6 +109,17 @@ def main():
             file_url = pick_file(detail)
             if not file_url:
                 continue
+            # PeerTube: 1 BY, 2 BY-SA, 3 BY-ND, 7 domaine public.
+            # Les licences NC (4, 5, 6) ne sont pas retenues.
+            licence = detail.get("licence")
+            if isinstance(licence, dict):
+                licence = licence.get("id")
+            try:
+                licence = int(licence)
+            except (TypeError, ValueError):
+                continue
+            if licence not in (1, 2, 3, 7):
+                continue
             title = clean(detail.get("name", v.get("name", "")).strip())
             if len(title) < 6:
                 continue
