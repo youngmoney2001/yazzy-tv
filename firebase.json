@@ -14,6 +14,9 @@
       "docker-compose.yml",
       ".dockerignore",
       "functions/**",
+      "cloudflare-worker/**",
+      "wrangler.toml",
+      ".github/**",
       "README*",
       "package.json",
       "package-lock.json"
