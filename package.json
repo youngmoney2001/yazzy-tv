@@ -1,7 +1,7 @@
 {
   "name": "tvlibre",
   "version": "1.0.0",
-  "description": "Un portail web style « Netflix gratuit » qui donne accès à **plus de 10 000 chaînes de télévision publiques du monde entier** en direct, directement dans le navigateur. Aucune inscription, aucun abonnement. **Chaîne à la une**, **guide des programmes** et **mode TV plein écran** inclus.",
+  "description": "Un portail web style « Netflix gratuit » qui réunit **9 500 chaînes de télévision publiques du monde entier** — dont 7 875 techniquement lisibles depuis un navigateur (mesuré), le reste étant géobloqué par son diffuseur. Tout se lit dans le navigateur. Aucune inscription, aucun abonnement. **Chaîne à la une**, **guide des programmes** et **mode TV plein écran** inclus.",
   "main": "firebase-app-compat.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
