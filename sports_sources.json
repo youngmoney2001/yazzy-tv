@@ -13,15 +13,9 @@
       "url": "https://www.plus.fifa.com/",
       "description": "Football en direct sélectionné, replays, documentaires et archives.",
       "availability": "Gratuit ; catalogue et directs variables selon le pays."
-    },
-    {
-      "name": "CAF TV",
-      "url": "https://www.youtube.com/@CAF_TV",
-      "description": "Contenus officiels CAF, interviews, résumés et parfois diffusions autorisées.",
-      "availability": "Gratuit ; un direct n'est pas garanti pour chaque compétition."
     }
   ],
-  "rights_notice": "Les droits UEFA sont attribués par territoire et par compétition. Ce portail ne promet pas la diffusion gratuite de la Ligue des champions au Cameroun. Vérifier la page officielle UEFA « Where to watch » avant le coup d'envoi.",
-  "uefa_where_to_watch": "https://www.uefa.com/uefachampionsleague/ Where to watch",
+  "rights_notice": "Les droits UEFA sont attribués par territoire et par compétition. Yazzy TV ne promet pas la diffusion gratuite de la Ligue des champions au Cameroun. Vérifier la rubrique « Where to watch » du site officiel UEFA avant chaque match.",
+  "uefa_where_to_watch": "https://www.uefa.com/uefachampionsleague/",
   "last_checked": null
 }
