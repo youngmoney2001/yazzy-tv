@@ -1,29 +1,48 @@
-# Proxy Yazzy TV sur Cloudflare Workers
+# Proxy vidéo Yazzy TV sur Cloudflare Workers
 
-Le Worker est un relais technique pour les flux dont Yazzy TV a le droit explicite de relayer. Il ne découvre pas de chaînes, ne contourne pas les comptes, les DRM ou les restrictions territoriales et n'est pas un proxy HTTP ouvert.
+Le Worker relaie les URL vidéo publiques HTTP(S) fournies par Yazzy-TV, sans liste de domaines CDN à maintenir. Il prend en charge les playlists HLS, leurs URI de variantes/segments/clés, les médias segmentés et MP4, les requêtes Range et les redirections HTTP(S).
 
-## Déploiement depuis GitHub
+## Déploiement
 
-Le fichier `wrangler.toml` à la racine du dépôt indique à Cloudflare le point d'entrée `cloudflare-worker/worker.js`.
+Le point d'entrée Cloudflare est `cloudflare-worker/worker.js`. Le fichier `worker.min.js` est conservé synchronisé pour les déploiements qui utilisent cette copie.
 
-Dans Cloudflare Workers & Pages :
-1. Créer une application Worker connectée au dépôt `youngmoney2001/yazzy-tv`.
-2. Laisser le répertoire racine vide.
-3. Utiliser `npx wrangler deploy` comme commande de déploiement si l'interface le demande.
-4. Déployer.
+Dans Cloudflare Workers & Pages, déployer la dernière version depuis la branche principale après fusion de la PR.
 
-## Autoriser des hôtes de flux
+Aucune variable `ALLOWED_STREAM_HOSTS` n'est nécessaire. L'ancienne variable peut être supprimée des paramètres du Worker.
 
-Par défaut, le proxy refuse tous les flux. Dans les paramètres du Worker, ajouter une variable d'environnement `ALLOWED_STREAM_HOSTS` contenant les noms d'hôtes exacts séparés par des virgules, par exemple uniquement les domaines CDN documentés par un fournisseur qui autorise explicitement le relais.
+## URL de lecture
 
-Ne pas ajouter un domaine simplement parce qu'il sert une vidéo : l'autorisation de retransmission doit être établie indépendamment. Les sous-domaines ne sont pas automatiquement autorisés. Les redirections et chaque URL de playlist HLS sont contrôlées à nouveau contre cette liste.
+Encoder l'URL source complète dans le chemin :
 
-## Vérification et lecture
+```text
+https://<worker>.workers.dev/stream/<URL_SOURCE_ENCODÉE>
+```
 
-- `https://<worker>.workers.dev/stream/__health` renvoie un JSON indiquant si le Worker est déployé et si l'allowlist est configurée. Il renvoie HTTP 503 tant que `ALLOWED_STREAM_HOSTS` est vide ; un simple déploiement ne sera donc plus confondu avec un proxy prêt à lire.
-- Les flux utilisent `/stream/<URL HTTPS encodée>`.
-- Les requêtes Range sont transmises pour les segments et les médias MP4.
-- Les playlists HLS sont réécrites pour que variantes, segments, clés et URI de balises repassent par le même contrôle d'hôte.
-- Les playlists sont limitées à 1 Mio ; les réponses média restent streamées sans être entièrement mises en mémoire.
+Exemple PowerShell pour encoder une URL :
 
-Le statut health ne signifie pas qu'un flux est autorisé ou disponible. Tant qu'aucun hôte autorisé n'est configuré, la lecture proxy est volontairement désactivée.
+```powershell
+$source = "https://example.com/live/index.m3u8"
+$encoded = [uri]::EscapeDataString($source)
+"https://<worker>.workers.dev/stream/$encoded"
+```
+
+Le lecteur doit utiliser l'URL proxy retournée pour la playlist. Les URI des playlists HLS sont réécrites afin que les playlists enfants, segments, cartes et URI de clés repassent par le Worker.
+
+## Fonctionnalités
+
+- HLS `.m3u8`, avec réécriture des URI relatives et absolues.
+- Segments `.ts` et `.m4s`, et réponses média binaires streamées.
+- Requêtes `Range` et réponses partielles `206`.
+- Redirections HTTP et HTTPS, suivies manuellement et revalidées à chaque étape.
+- Méthodes GET, HEAD et OPTIONS.
+- Playlists limitées à 1 Mio ; les médias ne sont pas chargés entièrement en mémoire.
+
+## Protections et exploitation
+
+Ce Worker n'est pas un proxy généraliste pour parcourir le Web. Il accepte uniquement HTTP(S), les ports standards 80/443 et refuse les identifiants intégrés dans l'URL, les destinations locales/privées détectables et les redirections vers ces destinations. Les IP littérales IPv6 sont refusées. Ces contrôles réduisent les risques SSRF, mais ne remplacent pas les règles de sécurité et de limitation de débit Cloudflare.
+
+Comme le relais est sans authentification applicative, toute personne connaissant son URL peut tenter de l'utiliser. Avant une diffusion publique, configure des règles Cloudflare de limitation de débit, surveille les volumes et protège l'endpoint contre les usages abusifs. N'utilise le relais que pour des contenus que Yazzy-TV est autorisé à distribuer ; le proxy ne contourne pas les DRM, les connexions, ni les restrictions territoriales.
+
+## Vérification
+
+`https://<worker>.workers.dev/stream/__health` renvoie un JSON avec `proxy_enabled: true` lorsque cette version est déployée. Ce contrôle confirme le fonctionnement du Worker, pas la disponibilité ni les droits d'un flux particulier.
