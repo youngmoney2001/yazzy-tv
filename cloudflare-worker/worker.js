@@ -1,178 +1,183 @@
 /**
- * Yazzy TV — Proxy de flux pour Cloudflare Workers (gratuit, sans serveur).
+ * Yazzy TV — Cloudflare Worker proxy for explicitly authorized media streams.
  *
- * Rôle : exactement le même que server.py, mais hébergé en https chez Cloudflare :
- *   GET https://<ton-worker>.workers.dev/stream/<URL encodée>
- *   GET https://<ton-worker>.workers.dev/stream/__health  → « yazzy-proxy: ok »
- *
- * - envoie un User-Agent de navigateur + Referer/Origin de la source (certains
- *   CDN renvoient 403 sans ces en-têtes) ;
- * - ajoute les en-têtes CORS (sinon le navigateur refuse de lire le flux) ;
- * - réécrit les playlists M3U8 en URLs RELATIVES vers le proxy (segments,
- *   sous-playlists, clés, init segments) — indispensable pour le direct.
- *
- * Installation (aucun terminal nécessaire) :
- *   1. https://dash.cloudflare.com → Workers & Pages → Create → Worker
- *   2. Remplace tout le code par celui ci-dessous → Deploy
- *   3. Copie l'URL affichée : https://xxxx-xxxx.workers.dev
- *   4. Sur le site Yazzy TV : panneau « Lecture directe » → colle cette URL → Enregistrer
- *
- * Le plan gratuit Cloudflare Workers autorise 100 000 requêtes/jour : largement
- * suffisant pour un usage personnel et pour tester (un direct consomme une
- * requête par segment, soit ~1 par 4 s par téléspectateur).
+ * Configure ALLOWED_STREAM_HOSTS in Worker Settings > Variables as a comma-
+ * separated list of exact hostnames. Empty/missing means deny all upstreams.
+ * This is deliberately not an open proxy: HTTPS + exact host allowlist only.
  */
-
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-  "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
-
+const UA = "YazzyTV-Authorized-Stream-Proxy/1.0";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,HEAD,OPTIONS",
-  "Access-Control-Allow-Headers": "*",
-  "Access-Control-Expose-Headers": "*",
+  "Access-Control-Allow-Headers": "Range,Accept,Content-Type",
+  "Access-Control-Expose-Headers": "Content-Length,Content-Range,Accept-Ranges,Content-Type",
+  "Vary": "Origin",
 };
+const MAX_REDIRECTS = 4;
+const MAX_PLAYLIST_BYTES = 1024 * 1024;
 
-// En-têtes « navigateur venu de la source » : Referer et Origin de l'hôte cible.
-function sourceHeaders(target) {
-  const h = {
+function jsonError(message, status) {
+  return new Response(JSON.stringify({ error: message }), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+function allowedHosts(env) {
+  return new Set(String(env.ALLOWED_STREAM_HOSTS || "")
+    .split(",").map((host) => host.trim().toLowerCase()).filter(Boolean));
+}
+
+function validateTarget(raw, hosts) {
+  let target;
+  try { target = new URL(raw); } catch { return null; }
+  if (target.protocol !== "https:" || target.username || target.password) return null;
+  if (target.port && target.port !== "443") return null;
+  if (!target.hostname || !hosts.has(target.hostname.toLowerCase())) return null;
+  return target;
+}
+
+function upstreamHeaders(target, request) {
+  const headers = new Headers({
     "User-Agent": UA,
-    Accept: "*/*",
-    "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+    "Accept": request.headers.get("Accept") || "*/*",
     "Accept-Encoding": "identity",
-  };
-  try {
-    const o = new URL(target).origin;
-    h.Referer = o + "/";
-    h.Origin = o;
-  } catch {}
-  return h;
+    "Referer": target.origin + "/",
+    "Origin": target.origin,
+  });
+  const range = request.headers.get("Range");
+  if (range) headers.set("Range", range);
+  return headers;
 }
 
-// Réécrit une playlist HLS : chaque URL devient une URL RELATIVE encodée.
-// Relative = fonctionne aussi bien à la racine du Worker que derrière un préfixe.
-function rewritePlaylist(text, baseUrl) {
-  return text
-    .split(/\r?\n/)
-    .map((line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return line;
-      if (trimmed.startsWith("#")) {
-        return line.replace(/URI="([^"]+)"/g, (_, raw) => {
-          try {
-            return 'URI="' + encodeURIComponent(new URL(raw, baseUrl).toString()) + '"';
-          } catch {
-            return `URI="${raw}"`;
-          }
-        });
-      }
-      try {
-        return encodeURIComponent(new URL(trimmed, baseUrl).toString());
-      } catch {
-        return line;
-      }
-    })
-    .join("\n");
-}
-
-async function handle(request) {
-  const url = new URL(request.url);
-  const cors = { ...CORS };
-
-  if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: cors });
+async function fetchAllowlisted(raw, request, hosts) {
+  let target = validateTarget(raw, hosts);
+  if (!target) throw new Error("host_not_allowlisted_or_invalid_url");
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const response = await fetch(target.toString(), {
+      method: request.method,
+      headers: upstreamHeaders(target, request),
+      redirect: "manual",
+      cf: { cacheTtl: 0, cacheEverything: false },
+    });
+    if (![301, 302, 303, 307, 308].includes(response.status)) {
+      return { response, finalUrl: target.toString() };
+    }
+    const location = response.headers.get("Location");
+    if (!location || hop === MAX_REDIRECTS) throw new Error("redirect_limit_or_missing_location");
+    const next = new URL(location, target);
+    const checked = validateTarget(next.toString(), hosts);
+    if (!checked) throw new Error("redirect_host_not_allowlisted");
+    target = checked;
   }
+  throw new Error("redirect_limit_exceeded");
+}
 
-  // /stream/<url encodée>  (tolère aussi /<url encodée>)
-  const raw = decodeURIComponent(url.pathname.replace(/^\/stream\//, "").replace(/^\//, ""));
+function proxiedUrl(raw, baseUrl) {
+  const absolute = new URL(raw, baseUrl).toString();
+  return "/stream/" + encodeURIComponent(absolute);
+}
 
-  // Sonde utilisée par le site pour vérifier que le proxy répond
+function rewritePlaylist(text, baseUrl) {
+  return text.split(/\r?\n/).map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return line;
+    if (trimmed.startsWith("#")) {
+      return line.replace(/URI="([^"]+)"/g, (_, raw) => {
+        try { return 'URI="' + proxiedUrl(raw, baseUrl) + '"'; }
+        catch { return 'URI="' + raw + '"'; }
+      });
+    }
+    try { return proxiedUrl(trimmed, baseUrl); }
+    catch { return line; }
+  }).join("\n");
+}
+
+async function readBoundedText(response, maxBytes) {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let total = 0;
+  const decoder = new TextDecoder();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("playlist_too_large");
+      }
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+    chunks.push(decoder.decode());
+    return chunks.join("");
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function handle(request, env) {
+  const url = new URL(request.url);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (!["GET", "HEAD"].includes(request.method)) return jsonError("method_not_allowed", 405);
+
+  let raw = "";
+  try {
+    const prefix = "/stream/";
+    if (url.pathname.startsWith(prefix)) raw = decodeURIComponent(url.pathname.slice(prefix.length));
+  } catch { return jsonError("malformed_stream_url", 400); }
+
   if (!raw || raw === "__health") {
     return new Response("yazzy-proxy: ok", {
       status: 200,
-      headers: { ...cors, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+      headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
     });
   }
 
-  if (!/^https?:\/\//i.test(raw)) {
-    return new Response("URL de flux invalide (attendu : /stream/<https%3A%2F%2F…>)", {
-      status: 400,
-      headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" },
-    });
-  }
-
-  // Certains flux DASH (et les vidéos à plages d'octets) ne fonctionnent que si
-  // la requête Range du navigateur est transmise à la source.
-  const reqHeaders = sourceHeaders(raw);
-  const range = request.headers.get("Range") || request.headers.get("range");
-  if (range) reqHeaders.Range = range;
+  const hosts = allowedHosts(env);
+  if (!hosts.size) return jsonError("proxy_disabled_no_allowlisted_hosts", 503);
+  if (!validateTarget(raw, hosts)) return jsonError("upstream_host_not_allowlisted_https_required", 403);
 
   let upstream;
+  let finalUrl;
   try {
-    upstream = await fetch(raw, {
-      headers: reqHeaders,
-      redirect: "follow",
-      cf: { cacheTtl: 0, cacheEverything: false },
-    });
-  } catch (e) {
-    return new Response("Flux injoignable : " + e.message, {
-      status: 502,
-      headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" },
-    });
+    ({ response: upstream, finalUrl } = await fetchAllowlisted(raw, request, hosts));
+  } catch (error) {
+    const reason = String(error?.message || "upstream_error");
+    const denied = reason.includes("allowlist") || reason.includes("invalid_url");
+    return jsonError(denied ? reason : "upstream_unavailable", denied ? 403 : 502);
   }
 
-  const ctype = (upstream.headers.get("content-type") || "").toLowerCase();
-  const isHls =
-    ctype.includes("mpegurl") ||
-    ctype.includes("m3u8") ||
-    /\.m3u8(\?|$)/i.test(raw) ||
-    /\.m3u8(\?|$)/i.test(upstream.url || "");
+  const contentType = (upstream.headers.get("Content-Type") || "").toLowerCase();
+  const isHls = contentType.includes("mpegurl") || /\.m3u8(?:$|[?#])/i.test(finalUrl);
+  const headers = new Headers(CORS);
+  headers.set("Cache-Control", "no-store");
 
-  if (isHls) {
-    let text = "";
+  if (isHls && request.method === "GET" && upstream.ok) {
     try {
-      text = await upstream.text();
-    } catch (e) {
-      return new Response("Playlist illisible : " + e.message, {
-        status: 502,
-        headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" },
-      });
+      const playlist = await readBoundedText(upstream, MAX_PLAYLIST_BYTES);
+      if (!playlist.trimStart().startsWith("#EXTM3U")) return jsonError("invalid_hls_playlist", 502);
+      headers.set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
+      return new Response(rewritePlaylist(playlist, finalUrl), { status: upstream.status, headers });
+    } catch (error) {
+      return jsonError(String(error?.message || "").includes("too_large") ? "playlist_too_large" : "playlist_read_failed", 502);
     }
-    // base = URL finale (après redirections) : les URLs relatives doivent être
-    // résolues par rapport à elle, sinon les segments pointent au mauvais endroit.
-    const body = text.trimStart().startsWith("#EXTM3U")
-      ? rewritePlaylist(text, upstream.url || raw)
-      : text;
-    return new Response(body, {
-      status: upstream.status,
-      headers: {
-        ...cors,
-        "Content-Type": "application/vnd.apple.mpegurl",
-        "Cache-Control": "no-store",
-      },
-    });
   }
 
-  // Segments (.ts, .m4s, .mp4, clés AES…) : on streame tel quel sans bufferiser.
-  const headers = { ...cors };
-  const passthrough = ["content-type", "content-length", "content-range", "accept-ranges"];
-  for (const k of passthrough) {
-    const v = upstream.headers.get(k);
-    if (v) headers[k] = v;
+  for (const key of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"]) {
+    const value = upstream.headers.get(key);
+    if (value) headers.set(key, value);
   }
-  headers["Cache-Control"] = "no-store";
-  return new Response(upstream.body, { status: upstream.status, headers });
+  return new Response(request.method === "HEAD" ? null : upstream.body, {
+    status: upstream.status,
+    headers,
+  });
 }
 
 export default {
-  async fetch(request) {
-    try {
-      return await handle(request);
-    } catch (e) {
-      return new Response("Erreur du proxy : " + e.message, {
-        status: 500,
-        headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8" },
-      });
-    }
+  async fetch(request, env) {
+    try { return await handle(request, env || {}); }
+    catch { return jsonError("internal_proxy_error", 500); }
   },
 };
