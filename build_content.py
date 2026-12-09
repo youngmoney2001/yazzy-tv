@@ -62,9 +62,6 @@ OPEN_LICENSE_MARKERS = (
     "creativecommons.org/licenses/by/",
     "creativecommons.org/licenses/by-sa/",
     "creativecommons.org/licenses/by-nd/",
-    "creativecommons.org/licenses/by-nc/",
-    "creativecommons.org/licenses/by-nc-sa/",
-    "creativecommons.org/licenses/by-nc-nd/",
 )
 
 
@@ -616,6 +613,9 @@ def build_music():
         if not md or not md.get("metadata"):
             continue
         meta = md["metadata"]
+        license_value = archive_license(meta)
+        if not license_value:
+            continue
         mp3 = None
         for f in md.get("files", []):
             fmt = (f.get("format") or "").upper()
@@ -631,9 +631,10 @@ def build_music():
             "author": meta.get("creator") if isinstance(meta.get("creator"), str) else None,
             "description": clean_desc(meta.get("description", ""))[:180],
             "poster": f"https://archive.org/services/img/{ident}",
-            "url": f"https://archive.org/download/{ident}/{mp3}",
+            "url": f"https://archive.org/download/{ident}/{urllib.parse.quote(mp3)}",
             "playable": True,
-            "source": "Internet Archive (musique libre)",
+            "license": license_value,
+            "source": "Internet Archive (licence ouverte vérifiée)",
         })
         time.sleep(0.7)
     print(f"  Musique : {len(out)}")
