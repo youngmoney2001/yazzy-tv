@@ -1,10 +1,7 @@
-# Mesure « qu'est-ce qui répond depuis le Cameroun ? »
-#
-# Séparé du rafraîchissement des données : ce contrôle teste des milliers de
-# flux à travers un proxy public camerounais, ce qui peut échouer selon les
-# proxys du jour. Il ne doit donc jamais bloquer la mise à jour du catalogue.
-#
-# Résultat : geo.json, lu par le site pour proposer le filtre « Accessible ici ».
+# Mesure de disponibilité depuis un point de sortie explicitement contrôlé.
+# Le secret GEOPROXY doit pointer vers une sortie du pays ciblé. Sans ce secret,
+# le statut reste « unknown » : aucun proxy public tiers n'est utilisé.
+# Une réponse HTTP ne constitue pas une garantie de droits de diffusion.
 name: Vérifier les chaînes accessibles depuis le Cameroun
 
 on:
@@ -46,6 +43,8 @@ jobs:
           python-version: "3.11"
 
       - name: Contrôle depuis le Cameroun
+        env:
+          GEOPROXY: ${{ secrets.GEOPROXY }}
         run: |
           LIMIT="${{ github.event.inputs.limit || '600' }}"
           python3 geo_check.py --country CM --limit "$LIMIT" || echo "::warning::geo_check.py a échoué (geo.json inchangé)"
