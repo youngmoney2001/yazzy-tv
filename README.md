@@ -270,6 +270,16 @@ Correction, entièrement côté navigateur (rien à redéployer, même proxy) :
 Si une chaîne DASH échoue, le lecteur passe simplement au flux suivant : aucun
 changement pour les chaînes HLS.
 
+## 🔻 Les chaînes uniquement en `http://` (1 491) sont en bas de la liste
+
+1 491 chaînes n'ont **que** des flux `http://` : sur un site en `https`, le
+navigateur bloque ce mélange, et le proxy ne les sauve qu'en partie. Elles ne sont
+pas supprimées (elles restent lisibles via le proxy, et le catalogue doit rester
+complet) mais elles sont **toujours triées en dernier**, quel que soit le tri
+choisi (nom, pays, guide, aléatoire). Le tri reste alphabétique *à l'intérieur*
+de chaque groupe. Les 637 chaînes qui ont au moins un flux `https` restent, elles,
+dans le groupe du haut.
+
 > ⚠️ Le proxy déjà déployé fonctionne tel quel pour le DASH. La transmission des
 > `Range` ne sert qu'aux sources qui l'exigent : elle prend effet en recopiant
 > `cloudflare-worker/worker.min.js` dans l'éditeur Cloudflare (facultatif).
