@@ -1,7 +1,5 @@
 import json
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import check_sports_sources as checker
@@ -14,17 +12,19 @@ class SportsSourceChecks(unittest.TestCase):
         self.assertFalse(checker.valid_https("https://user:pass@example.org/"))
 
     def test_probe_requires_hls_or_mp4_signature(self):
-        class Headers(dict):
-            pass
         class Response:
             status = 206
-            headers = Headers({"Content-Type": "application/octet-stream"})
+            headers = {"Content-Type": "application/octet-stream"}
             def __enter__(self): return self
             def __exit__(self, *args): pass
             def read(self, size): return b"#EXTM3U\n#EXT-X-VERSION:3"
             def geturl(self): return "https://cdn.example/live.m3u8"
         with patch.object(checker.urllib.request, "urlopen", return_value=Response()):
-            result = checker.probe("https://cdn.example/live.m3u8", expect_stream=True)
+            result = checker.probe(
+                "https://cdn.example/live.m3u8",
+                expect_stream=True,
+                allowed_hosts={"cdn.example"},
+            )
         self.assertEqual(result["status"], "playable_candidate")
         self.assertEqual(result["format"], "hls")
 
