@@ -1127,6 +1127,11 @@ let favs = JSON.parse(localStorage.getItem(favKey) || "[]");
 //   3. sinon (Firebase Hosting seul) lecture directe, avec repli automatique.
 const proxyKey = "yazzy_proxy";
 const proxyListKey = "yazzy_proxies"; // plusieurs adresses, testées en parallèle
+// Proxy par défaut : le Worker Cloudflare du projet. Sans lui, un site en https
+// ne peut lire presque aucun flux (CORS + contenu mixte). Il est donc actif
+// d'emblée ; s'il ne répond pas, le lecteur bascule tout seul en lecture directe
+// et l'utilisateur peut mettre le sien dans le panneau (il remplace celui-ci).
+const DEFAULT_PROXY = "https://yazzy-proxy.e69992235.workers.dev";
 let directFallback = false; // le proxy vient d'échouer : on retente en direct
 let proxyOk = null;         // null = non vérifié, true = joignable, false = hors ligne
 let proxyStates = {};       // adresse -> true/false/null (sonde de chaque proxy)
@@ -1143,9 +1148,12 @@ function proxyList() {
     const old = (localStorage.getItem(proxyKey) || "").trim();
     raw = old || "";
   }
-  return raw.split(/[\n,]+/).map(x => x.trim().replace(/\/+$/, ""))
+  const list = raw.split(/[\n,]+/).map(x => x.trim().replace(/\/+$/, ""))
     .filter(x => /^https?:\/\/[^/]+/i.test(x))
     .filter((x, i, a) => a.indexOf(x) === i);
+  // Aucun proxy saisi → celui du projet, pour que les flux démarrent sans rien
+  // configurer. (Une liste personnalisée, même vide via setProxyList, prime.)
+  return list.length ? list : [DEFAULT_PROXY];
 }
 function setProxyList(list) {
   const clean = list.map(x => x.trim().replace(/\/+$/, ""))
@@ -2101,11 +2109,13 @@ $("#proxySave").addEventListener("click", () => {
   });
 });
 $("#proxyClear").addEventListener("click", () => {
-  setProxyList([]);
+  // Retour au proxy du projet (et non « aucun proxy ») : c'est lui qui fait
+  // démarrer les flux sans configuration.
+  setProxyList([DEFAULT_PROXY]);
   proxyStates = {};
   directFallback = false;
-  $("#proxyInput").value = "";
-  showProxyMsg("Proxys effacés — lecture directe.", "ok");
+  $("#proxyInput").value = DEFAULT_PROXY;
+  showProxyMsg("Proxy du projet rétabli.", "ok");
   refreshProxyStatus().then(replayCurrent);
 });
 function showProxyMsg(text, kind) {

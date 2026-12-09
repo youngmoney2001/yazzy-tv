@@ -8,6 +8,8 @@ name: Rafraîchir les données Yazzy TV
 # nouveau fichier contient au moins autant d'entrées que l'ancien, sinon elle est
 # annulée et l'ancien fichier est restauré. C'est ce qui évite de perdre le
 # catalogue (incident du 2026-12-09 : 1 565 → 249 contenus en une exécution).
+# data.json est vérifié à part : build_data.py ne garde que les flux qui
+# répondent vraiment (chaînes muettes = « aucun flux pour la lecture »).
 
 on:
   schedule:
@@ -101,7 +103,25 @@ jobs:
               d = json.load(open("content.json", encoding="utf-8"))
               return sum(len(v) for v in d.values() if isinstance(v, list))
 
-          protected = ["content.json", "movies.json", "commons.json", "peertube.json", "data.json"]
+          # data.json n'est plus protégé : build_data.py retire les chaînes dont
+          # AUCUN flux ne répond (c'est le but), il rétrécit donc volontairement.
+          protected = ["content.json", "movies.json", "commons.json", "peertube.json"]
+
+          # Garde-fou spécifique aux chaînes : plancher large + contrôle de la
+          # qualité (aucune chaîne sans flux, aucune URL manifestement morte).
+          try:
+              chans = json.load(open("data.json", encoding="utf-8"))["channels"]
+          except Exception:
+              chans = []
+          CHANNEL_FLOOR = 6000
+          dead = [c["name"] for c in chans if not c.get("streams")]
+          if chans and len(chans) < CHANNEL_FLOOR:
+              print(f"::error::seulement {len(chans)} chaînes (< {CHANNEL_FLOOR}) : restauration de data.json")
+              subprocess.run(["git", "checkout", "HEAD", "--", "data.json"], check=False)
+          elif dead:
+              print(f"::warning::{len(dead)} chaînes sans flux publiées : {dead[:5]}")
+          else:
+              print(f"  chaînes     {len(chans)} (toutes avec au moins un flux)")
           best = json.load(open("state.json", encoding="utf-8")) if os.path.exists("state.json") else {}
           problems = []
 

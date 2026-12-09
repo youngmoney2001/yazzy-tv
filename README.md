@@ -270,6 +270,39 @@ Correction, entièrement côté navigateur (rien à redéployer, même proxy) :
 Si une chaîne DASH échoue, le lecteur passe simplement au flux suivant : aucun
 changement pour les chaînes HLS.
 
+## 🔌 Le proxy est actif par défaut (rien à configurer)
+
+Le Worker Cloudflare du projet est **intégré au site** :
+`https://yazzy-proxy.e69992235.workers.dev`. Il est utilisé automatiquement,
+même sans rien saisir dans le panneau « Lecture directe » :
+
+- un proxy saisi dans le panneau (même un autre Worker) le **remplace** ;
+- s'il ne répond pas, le lecteur bascule seul en lecture directe, sans blocage ;
+- le bouton « Effacer » **rétablit le proxy du projet** (il ne coupe plus tout).
+
+## 🩺 « Cette chaîne n'a aucun flux pour la lecture » — corrigé à la source
+
+Le message ne venait pas du lecteur mais des **données** : une URL peut répondre
+`200` et ne contenir aucune vidéo (page `.php` d'accueil, image, HTML « chaîne
+hors ligne »). 54 chaînes n'avaient que ce genre d'URL, et ~41 autres avaient un
+mélange dont tous les flux pouvaient être morts.
+
+`build_data.py` contrôle désormais chaque flux avant publication :
+
+1. **filtre statique** (gratuit) : `.php`, `.html`, `.jpg`, `.xml`… et les liens
+   YouTube/Twitch/Dailymotion/Facebook sont écartés — sauf les `…/playlist.php?src=…m3u8`,
+   qui servent bien un flux ;
+2. **sonde réseau** (24 requêtes en parallèle, 6 s max) : le flux doit répondre un
+   contenu qui ressemble à du direct (`#EXTM3U`, `MPD`, octets TS/MP4). Sont
+   écartés : 404/410/5xx, page HTML, image, réponse vide, hôte injoignable.
+   Un **403 est conservé** (source qui exige un Referer : le proxy s'en charge) ;
+3. une chaîne perd ses flux morts ; s'il ne lui en reste aucun, **elle n'est plus
+   publiée** — le site n'affiche donc plus de chaîne muette.
+
+Garde-fou : le workflow tolère cette baisse volontaire de `data.json` mais refuse
+un effondrement (< 6 000 chaînes → restauration depuis git) et signale toute
+chaîne publiée sans flux.
+
 ## 🔻 Les chaînes uniquement en `http://` (1 491) sont en bas de la liste
 
 1 491 chaînes n'ont **que** des flux `http://` : sur un site en `https`, le
