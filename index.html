@@ -1014,6 +1014,10 @@
       <select id="countrySel"><option value="">Tous les pays</option></select>
     </div>
     <div class="select-wrap">
+      <button class="btn btn-ghost chip-geo" id="geoBtn" hidden
+              title="N'afficher que les chaînes qui répondent depuis votre pays">
+        <i class="fa-solid fa-location-dot"></i> Accessible ici (<span id="geoCount">0</span>)
+      </button>
       <select id="sortSel">
         <option value="name">Nom (A–Z)</option>
         <option value="country">Pays</option>
@@ -1239,6 +1243,10 @@ const state = {
   q: "", cat: "", country: "", sort: "name", favOnly: false,
   heroId: "", currentIdx: -1, currentFiltered: [],
   hotTab: "all",
+  // Flux vérifiés comme joignables depuis la région de l'utilisateur (geo.json).
+  // null = pas encore vérifié / pas de fichier : le filtre est alors masqué.
+  geoCm: null,
+  geoOnly: false,
 };
 
 /* ---------- Chargement ---------- */
@@ -1248,7 +1256,9 @@ Promise.all([
   fetch("hot.json").then(r => r.json()).catch(() => ({ programs: [], matches: [] })),
   fetch("matchs.json").then(r => r.json()).catch(() => ({ events: [] })),
   fetch("content.json").then(r => r.json()).catch(() => ({})),
-]).then(([data, epg, hot, matchs, content]) => {
+  // geo.json : liste des flux qui ont répondu depuis le Cameroun (facultatif).
+  fetch("geo.json").then(r => r.json()).catch(() => null),
+]).then(([data, epg, hot, matchs, content, geo]) => {
   state.channels = data.channels;
   state.countries = data.countries;
   state.categories = data.categories;
@@ -1256,6 +1266,7 @@ Promise.all([
   state.hot = hot || { programs: [], matches: [] };
   state.matchs = (matchs && matchs.events) || [];
   state.content = content || {};
+  if (geo && Array.isArray(geo.cm) && geo.cm.length) state.geoCm = new Set(geo.cm);
   $("#footCount").textContent = state.channels.length.toLocaleString();
   // Chaque rendu est isolé : une erreur dans une fonction n'empêche pas les autres
   const safe = (label, fn) => { try { fn(); } catch (e) { console.warn(label, e); } };
@@ -1470,9 +1481,16 @@ function isHttpOnlyChannel(c) {
   return st.length > 0 && st.every(u => /^http:\/\//i.test(u));
 }
 
+// La chaîne a-t-elle au moins un flux vérifié comme joignable depuis ici ?
+function reachableHere(c) {
+  if (!state.geoCm) return true;
+  return (c.streams || []).some(u => state.geoCm.has(u));
+}
+
 function applyFilters() {
   const q = state.q.trim().toLowerCase();
   state.currentFiltered = state.channels.filter(c => {
+    if (state.geoOnly && !reachableHere(c)) return false;
     if (state.favOnly && !favs.includes(c.id)) return false;
     if (state.cat && !c.cats.includes(state.cat)) return false;
     if (state.country && c.country !== state.country) return false;
@@ -1491,6 +1509,18 @@ function applyFilters() {
     if (s === "random") return Math.random() - .5;
     return 0;
   });
+  const geoBtn = $("#geoBtn");
+  if (geoBtn) {
+    // Le bouton n'apparaît que si la vérification « depuis votre pays » existe.
+    geoBtn.hidden = !state.geoCm;
+    if (state.geoCm) {
+      const reach = state.channels.filter(reachableHere).length;
+      $("#geoCount").textContent = reach.toLocaleString();
+      geoBtn.classList.toggle("active", state.geoOnly);
+      geoBtn.style.borderColor = state.geoOnly ? "var(--blue)" : "";
+      geoBtn.style.color = state.geoOnly ? "#93c5fd" : "";
+    }
+  }
   renderGrid();
   const n = state.currentFiltered.length;
   $("#countBadge").textContent = `${n.toLocaleString()} chaîne${n > 1 ? "s" : ""} trouvée${n > 1 ? "s" : ""}`;
@@ -1617,9 +1647,14 @@ $("#search").addEventListener("input", e => {
   debounceT = setTimeout(() => { state.q = e.target.value; applyFilters(); }, 180);
 });
 $("#countrySel").addEventListener("change", e => { state.country = e.target.value; applyFilters(); });
+$("#geoBtn").addEventListener("click", () => {
+  state.geoOnly = !state.geoOnly;
+  applyFilters();
+});
 $("#sortSel").addEventListener("change", e => { state.sort = e.target.value; applyFilters(); });
 $("#resetFilters").addEventListener("click", () => {
   state.q = state.cat = state.country = ""; state.favOnly = false; state.sort = "name";
+  state.geoOnly = false;
   $("#search").value = ""; $("#countrySel").value = ""; $("#sortSel").value = "name";
   $("#favToggle").style.background = ""; $("#favToggle").style.color = "";
   updateChips(); applyFilters();

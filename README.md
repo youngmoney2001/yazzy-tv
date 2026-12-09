@@ -314,6 +314,36 @@ beIN XTRA ou CBS Sports.
 > Ils passent par le relais communautaire `jmp2.uk` (déjà utilisé par une partie
 > du catalogue) et peuvent être limités à certains pays.
 
+## 🌍 Chaînes géobloquées : ce qui est corrigeable, et ce qui ne l'est pas
+
+Le catalogue est mondial (1 766 chaînes US, 780 indiennes…) : la plupart des
+diffuseurs filtrent **par pays**, côté serveur. Le proxy du projet ne peut pas
+lever ce filtre (et le faire serait un contournement de droits : ce n'est pas
+le but du site).
+
+**En revanche, deux défauts bien réels ont été corrigés :**
+
+1. **Ports inatteignables — la cause du « CRTV ne démarre pas ».** Cloudflare
+   Workers ne peut contacter qu'une liste de ports (80, 443, 8080, 8443, 2052…).
+   **1 525 flux (12 %) étaient sur un port interdit** — CRTV sur `:1929`, d'autres
+   sur `:8000`, `:1936`, `:5443` — donc **impossibles à lire, même non géobloqués**.
+   → `build_data.py` place désormais les flux joignables **en premier** : une
+   chaîne garde son adresse sur port standard quand elle en a une (CRTV a aussi
+   un flux sur port 443).
+2. **Chaînes « là mais mortes ici ».** Un flux peut répondre depuis l'Europe et
+   être bloqué au Cameroun. `geo_check.py` teste les flux **avec une sortie
+   réseau camerounaise** (proxy public dont le pays est vérifié) et écrit
+   `geo.json`. Le site affiche alors un bouton **« Accessible ici (N) »** qui ne
+   montre que les chaînes vérifiées depuis chez vous. Sans résultat fiable, le
+   bouton reste masqué : rien n'est inventé.
+
+Workflow dédié `.github/workflows/geo-check.yml` (manuel ou hebdomadaire) : il ne
+bloque jamais le rafraîchissement du catalogue.
+
+> Pour les autres chaînes (US, IN, RU…), seule une connexion sortant du pays
+> concerné fonctionnerait — c'est-à-dire un VPN installé **sur l'appareil**, pas
+> dans l'application.
+
 ## 🔌 Le proxy est actif par défaut (rien à configurer)
 
 Le Worker Cloudflare du projet est **intégré au site** :
