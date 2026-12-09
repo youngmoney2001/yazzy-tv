@@ -107,6 +107,46 @@
     background: var(--blue-soft); padding: 6px 12px; border-radius: 999px;
   }
   .topnav-badge i { color: #22c55e; font-size: 8px; }
+  /* Bandeau : mode Direct (proxy) */
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: rgba(34, 197, 94, .12); color: #22c55e; white-space: nowrap;
+  }
+  .live-badge.proxy { background: var(--blue-soft); color: #60a5fa; }
+  .live-badge.local { background: rgba(148, 163, 184, .15); color: var(--gray); }
+  .live-badge i { font-size: 7px; }
+  .live-badge.local i { display: none; }
+  .proxy-panel {
+    margin: 0 20px 22px; max-width: 1500px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: var(--card); padding: 14px 18px;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  }
+  .proxy-panel .proxy-ico {
+    width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px;
+    display: grid; place-items: center; font-size: 16px;
+    background: var(--blue-soft); color: var(--blue);
+  }
+  .proxy-panel .proxy-txt { flex: 1; min-width: 220px; }
+  .proxy-panel .proxy-txt b { font-size: 14px; }
+  .proxy-panel .proxy-txt div { font-size: 12px; color: var(--gray); margin-top: 2px; }
+  .proxy-panel .proxy-url {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: #93c5fd; background: #0b1220;
+    border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px;
+    display: inline-block; margin-top: 6px; word-break: break-all;
+  }
+  .proxy-panel input.proxy-input {
+    flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: #0b1220; color: var(--white);
+    font-size: 13px; outline: none;
+  }
+  .proxy-panel input.proxy-input:focus { border-color: var(--blue); }
+  .proxy-panel .proxy-actions { display: flex; gap: 8px; }
+  .proxy-msg { width: 100%; font-size: 12px; color: var(--gray); }
+  .proxy-msg.ok { color: #22c55e; }
+  .proxy-msg.err { color: #f87171; }
 
   /* ============ SECTION HEADERS (style MyCanal) ============ */
   .section-title {
@@ -139,17 +179,6 @@
     transition: transform .35s;
   }
   .movie-card:hover .movie-poster img { transform: scale(1.06); }
-  .score-badge {
-    position: absolute; top: 8px; right: 8px;
-    display: inline-flex; align-items: center; gap: 4px;
-    background: rgba(0, 0, 0, .78); color: #fbbf24;
-    padding: 3px 8px; border-radius: 999px;
-    font-size: 12px; font-weight: 800; letter-spacing: .02em;
-    border: 1px solid rgba(251, 191, 36, .4);
-    backdrop-filter: blur(4px);
-  }
-  .score-badge i { font-size: 10px; }
-  .score-badge i.fa-fire { color: #f97316; }
   .movie-card .movie-body { padding: 11px 12px 13px; }
 
   /* ============ HERO ============ */
@@ -283,9 +312,6 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .play-dot { color: #22c55e; font-size: 6px; }
-  .match-card.pay { opacity: .92; }
-  .match-card.pay .match-comp { background: rgba(255, 255, 255, .12); border: 1px solid var(--blue); }
-  .match-badge.pay { background: #7c2d12; }
   .match-badge {
     background: var(--blue); color: var(--white);
     font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
@@ -519,13 +545,6 @@
     color: var(--blue); text-transform: uppercase; margin-bottom: 6px;
     opacity: .85;
   }
-  .lib-info-note {
-    display: inline-flex; align-items: center; gap: 6px;
-    color: var(--gray-dim); font-size: 12px; font-weight: 600;
-    padding: 6px 10px; border-radius: 8px; background: rgba(148,163,184,.08);
-    cursor: pointer;
-  }
-  .lib-info-note i { color: var(--gray); font-size: 13px; }
   .cinema-bar .spacer { flex: 1; }
   .fb-config-btn {
     background: var(--card); border: 1px solid var(--line); color: var(--gray);
@@ -558,11 +577,6 @@
   }
   .movie-body { padding: 12px 14px 14px; }
   .movie-title { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .movie-desc {
-    font-size: 12px; color: var(--gray); line-height: 1.45; margin-top: 4px;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
   .movie-meta { font-size: 12px; color: var(--gray); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
 
   /* ============ MODAL SESSION STREAMING ============ */
@@ -624,29 +638,6 @@
   }
   .session-member .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
   .session-member.host .dot { background: var(--blue); }
-  .info-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .info-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: var(--blue-soft); color: var(--blue);
-    border: 1px solid rgba(37, 99, 235, .3);
-    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  }
-  .info-badge i { font-size: 11px; }
-  .info-synopsis { margin-bottom: 14px; }
-  .info-synopsis h4 {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 13px; font-weight: 700; color: var(--white);
-    margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em;
-  }
-  .info-synopsis h4 i { color: var(--blue); font-size: 12px; }
-  .info-synopsis p { font-size: 14px; color: var(--off-white); line-height: 1.6; }
-  .info-synopsis p.muted { color: var(--gray); }
-  .info-source {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 12px; color: var(--gray);
-    padding-top: 10px; border-top: 1px solid var(--line);
-  }
-  .info-source i { color: var(--blue); }
   .session-status {
     font-size: 12px; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;
     background: var(--blue-soft); border-left: 3px solid var(--blue);
@@ -950,12 +941,29 @@
       <h1 class="hero-name" id="heroName"></h1>
       <div class="hero-country" id="heroCountry"></div>
       <div class="hero-program" id="heroProgram"></div>
+      <div style="margin-top:10px;"><span class="live-badge" id="heroLive"></span></div>
     </div>
     <div style="display:flex; gap:12px; flex-wrap:wrap;">
       <button class="hero-play" id="heroPlay"><i class="fa-solid fa-play"></i> Regarder</button>
       <button class="hero-surprise" id="heroSurprise"><i class="fa-solid fa-shuffle"></i> Chaîne surprise</button>
     </div>
   </div>
+</section>
+
+<!-- ============ MODE DIRECT (proxy /stream/) ============ -->
+<section class="proxy-panel" id="proxyPanel">
+  <span class="proxy-ico"><i class="fa-solid fa-tower-broadcast"></i></span>
+  <div class="proxy-txt">
+    <b id="proxyPanelTitle">Lecture directe dans le navigateur</b>
+    <div id="proxyPanelDesc"></div>
+    <div id="proxyPanelTargets"></div>
+  </div>
+  <input class="proxy-input" id="proxyInput" placeholder="Adresse du proxy (ex : http://192.168.1.20:8000)" autocomplete="off" spellcheck="false">
+  <div class="proxy-actions">
+    <button class="btn btn-primary" id="proxySave"><i class="fa-solid fa-check"></i> Utiliser</button>
+    <button class="btn btn-ghost" id="proxyClear" title="Revenir au proxy par défaut"><i class="fa-solid fa-rotate-left"></i></button>
+  </div>
+  <div class="proxy-msg" id="proxyMsg"></div>
 </section>
 
 <!-- ============ MATCHS À LA UNE : AFFICHES ============ -->
@@ -1011,7 +1019,7 @@
 <!-- ============ BIBLIOTHÈQUE — TOUT 100 % GRATUIT ============ -->
 <section class="cinema-section" id="bibliotheque">
   <div class="cinema-bar">
-    <div class="section-title" style="margin:0;"><i class="fa-solid fa-books fire"></i> Bibliothèque — Films, séries, animés, mangas, podcasts, musique (100 % gratuit)</div>
+    <div class="section-title" style="margin:0;"><i class="fa-solid fa-books fire"></i> Bibliothèque — Films, séries, podcasts et musique (100 % gratuit, tout se lance)</div>
     <span class="cinema-count" id="movieCount"></span>
     <div class="spacer"></div>
     <button class="fb-config-btn" id="fbConfigBtn"><i class="fa-solid fa-bolt"></i> Firebase : désactivé</button>
@@ -1019,15 +1027,13 @@
   <div class="lib-tabs" id="libTabs">
     <button class="lib-tab active" data-lib="films"><i class="fa-solid fa-film"></i> Films</button>
     <button class="lib-tab" data-lib="series"><i class="fa-solid fa-tv"></i> Séries</button>
-    <button class="lib-tab" data-lib="anime"><i class="fa-solid fa-dragon"></i> Animés</button>
-    <button class="lib-tab" data-lib="manga"><i class="fa-solid fa-book"></i> Mangas</button>
     <button class="lib-tab" data-lib="podcasts"><i class="fa-solid fa-podcast"></i> Podcasts</button>
     <button class="lib-tab" data-lib="musique"><i class="fa-solid fa-music"></i> Musique</button>
   </div>
   <div class="lib-search-wrap">
     <i class="fa-solid fa-magnifying-glass lib-search-icon"></i>
     <input type="text" id="libSearch" class="lib-search-input"
-           placeholder="Rechercher dans toute la bibliothèque (films, séries, animés, mangas, podcasts, musique)…"
+           placeholder="Rechercher dans toute la bibliothèque (films, séries, podcasts, musique)…"
            autocomplete="off">
     <button class="lib-search-clear" id="libSearchClear" title="Effacer"><i class="fa-solid fa-xmark"></i></button>
   </div>
@@ -1085,6 +1091,7 @@
       <button class="ctrl-btn" id="nextBtn" title="Suivant">Chaîne suivante <i class="fa-solid fa-forward-step"></i></button>
       <button class="ctrl-btn" id="reloadBtn" title="Recharger la chaîne"><i class="fa-solid fa-rotate-right"></i> Recharger</button>
       <div class="ctrl-spacer"></div>
+      <span class="count-badge" id="streamMode"></span>
       <span class="count-badge" id="streamInfo"></span>
     </div>
     <div class="epg-panel">
@@ -1109,6 +1116,51 @@ const $ = s => document.querySelector(s);
 const favKey = "yazzy_tv_favs";
 let favs = JSON.parse(localStorage.getItem(favKey) || "[]");
 
+/* ---------- PROXY DE FLUX (/stream/) ---------- */
+// Firebase Hosting en plan gratuit (Spark) ne peut pas exécuter de Cloud Functions :
+// /stream/ y renverrait index.html. On détermine donc où envoyer les flux :
+//   1. proxy explicite configuré ici (localStorage) — ex. http://192.168.1.20:8000
+//   2. sinon même origine — fonctionne avec server.py, Docker, Cloud Run…
+//   3. sinon (Firebase Hosting seul) lecture directe, avec repli automatique.
+const proxyKey = "yazzy_proxy";
+let directFallback = false; // le proxy vient d'échouer : on retente en direct
+let proxyOk = null;         // null = non vérifié, true = joignable, false = hors ligne
+
+function isFirebaseHosting() {
+  return /(^|\.)(web\.app|firebaseapp\.com)$/.test(location.hostname);
+}
+function proxyBase() {
+  return (localStorage.getItem(proxyKey) || "").trim().replace(/\/+$/, "");
+}
+function proxyUrl(target) {
+  return proxyBase() + "/stream/" + encodeURIComponent(target);
+}
+function proxyEnabled() {
+  return !!proxyBase() || !isFirebaseHosting();
+}
+// Vérifie que le proxy répond bien (page « proxy partagé »/hébergeur sans fonction…)
+async function probeProxy() {
+  if (!proxyEnabled()) {
+    proxyOk = false;
+    return false;
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const res = await fetch(proxyBase() + "/stream/__health", {
+      signal: ctl.signal,
+      cache: "no-store",
+    });
+    const txt = await res.text();
+    proxyOk = res.ok && txt.includes("yazzy-proxy");
+  } catch {
+    proxyOk = false;
+  } finally {
+    clearTimeout(timer);
+  }
+  return proxyOk;
+}
+
 const state = {
   channels: [], countries: {}, categories: {}, epg: {}, hot: { programs: [] },
   q: "", cat: "", country: "", sort: "name", favOnly: false,
@@ -1129,7 +1181,7 @@ Promise.all([
   state.categories = data.categories;
   state.epg = epg || {};
   state.hot = hot || { programs: [], matches: [] };
-  state.matchs = ((matchs && matchs.events) || []).concat((content && content.matchs_sportsdb) || []);
+  state.matchs = (matchs && matchs.events) || [];
   state.content = content || {};
   $("#footCount").textContent = state.channels.length.toLocaleString();
   // Chaque rendu est isolé : une erreur dans une fonction n'empêche pas les autres
@@ -1175,7 +1227,8 @@ function renderMatchs() {
   const grid = $("#matchGrid");
   const dateEl = $("#matchsDate");
   const now = Math.floor(Date.now() / 1000);
-  let events = state.matchs.slice();
+  // Seuls les matchs diffusés sur une chaîne gratuite du catalogue sont affichés
+  let events = (state.matchs || []).filter(m => m.playable && m.channels && m.channels.length);
   // Ligue des Champions d'abord, puis football, puis en cours d'abord, puis par heure
   events.sort((a, b) => {
     const ca = (a.competition || "").toLowerCase();
@@ -1200,18 +1253,16 @@ function renderMatchs() {
     const comp = m.competition || "Match";
     const ucl = comp.toLowerCase().includes("champions");
     const compCls = ucl ? "" : "alt";
-    const chs = (m.channels && m.channels.length)
-      ? m.channels.slice(0, 2).map(c => `<span class="match-ch">${escapeHtml(c.name)}${c.playable ? '<i class="fa-solid fa-circle play-dot"></i>' : ''}</span>`).join("")
-      : `<span class="match-ch">Diffusion à confirmer</span>`;
-    const badge = m.playable
-      ? (live ? `<span class="match-badge"><i class="fa-solid fa-circle"></i> En direct</span>`
-              : `<span class="match-badge soon"><i class="fa-regular fa-clock"></i> À ${fmtTime(start)}</span>`)
-      : (live ? `<span class="match-badge pay"><i class="fa-solid fa-circle"></i> En direct · payant</span>`
-              : `<span class="match-badge soon"><i class="fa-regular fa-clock"></i> À ${fmtTime(start)}</span>`);
+    const chs = (m.channels || []).slice(0, 2)
+      .map(c => `<span class="match-ch">${escapeHtml(c.name)}<i class="fa-solid fa-circle play-dot"></i></span>`)
+      .join("");
+    const badge = live
+      ? `<span class="match-badge"><i class="fa-solid fa-circle"></i> En direct</span>`
+      : `<span class="match-badge soon"><i class="fa-regular fa-clock"></i> À ${fmtTime(start)}</span>`;
     const logo = (src) => src
       ? `<img class="match-logo" src="${src}" alt="" onerror="this.style.display='none'">`
       : `<span class="match-logo match-logo-ph"><i class="fa-solid fa-futball"></i></span>`;
-    return `<div class="match-card ${m.playable ? "" : "pay"}" data-idx="${i}">
+    return `<div class="match-card" data-idx="${i}">
       <span class="match-comp ${compCls}"><i class="fa-solid fa-futball"></i> ${escapeHtml(comp)}</span>
       <div class="match-teams">
         <div class="match-team a">${logo(m.homeLogo)}<span>${escapeHtml(m.homeShort)}</span></div>
@@ -1226,14 +1277,10 @@ function renderMatchs() {
   }).join("");
   grid.querySelectorAll(".match-card").forEach(card =>
     card.addEventListener("click", () => {
-      const m = state.matchs[parseInt(card.dataset.idx)];
+      const m = events[parseInt(card.dataset.idx)]; // même liste filtrée que l'affichage
       if (!m) return;
-      if (m.playable && m.channels && m.channels.length) {
-        const ch = m.channels.find(c => c.playable);
-        if (ch) openChannelById(ch.ch);
-      } else {
-        showMsg(`${m.homeShort} vs ${m.awayShort} — diffusé sur ${(m.channels && m.channels[0]) ? m.channels[0].name : "chaîne payante"} (non disponible en direct gratuit sur Yazzy TV)`);
-      }
+      const ch = (m.channels || []).find(c => c.playable) || (m.channels || [])[0];
+      if (ch) openChannelById(ch.ch);
     }));
 }
 
@@ -1432,6 +1479,19 @@ function renderHero(c) {
   } else {
     $("#heroProgram").innerHTML = `<b>En direct</b> · ${c.streams.length} flux disponible${c.streams.length > 1 ? "s" : ""}`;
   }
+  renderHeroBadge();
+}
+
+function renderHeroBadge() {
+  const el = $("#heroLive");
+  if (!el) return;
+  if (proxyEnabled() && !directFallback) {
+    el.className = "live-badge proxy";
+    el.innerHTML = '<i class="fa-solid fa-circle"></i> Lecture proxy active';
+  } else {
+    el.className = "live-badge";
+    el.innerHTML = '<i class="fa-solid fa-circle"></i> Lecture directe';
+  }
 }
 function randomChannel(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -1483,6 +1543,9 @@ $("#resetFilters").addEventListener("click", () => {
 /* ---------- MODAL LECTEUR ---------- */
 const modal = $("#modal"), player = $("#player");
 let hls = null, msgTimer = null;
+let streamToken = 0;          // invalide les watchdogs d'un flux précédent
+let streamWatchdog = null;
+let autoplayWanted = true;    // l'utilisateur veut regarder → on force le démarrage
 
 function showMsg(text) {
   const m = $("#playerMsg");
@@ -1519,42 +1582,231 @@ function openChannel(idx) {
   $("#modalFav").innerHTML = favs.includes(c.id) ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>';
   modal.classList.add("open");
   renderEpg(c);
-  loadStream(c, 0);
+  directFallback = false; // nouvelle chaîne : on retente le proxy
+  const order = orderedStreams(c);
+  const first = order[0] ?? 0;
+  // Tous les flux bloqués par le contenu mixte (http sur page https) : on le dit
+  // tout de suite au lieu de laisser tourner un lecteur qui ne démarrera jamais.
+  if ((!proxyEnabled() || proxyOk === false) && isMixedContent(c.streams[first])) {
+    showMsg("Ces flux sont en http:// : un site en https ne peut pas les lire. Configurez un proxy (panneau « Lecture directe ») pour les regarder.");
+  }
+  loadStream(c, first);
+}
+
+/* ---------- Choix du meilleur flux ---------- */
+// Une page servie en https ne peut PAS lire un flux http:// : le navigateur
+// bloque le contenu mixte. On écarte ces flux du direct (le proxy, lui, les gère).
+function isMixedContent(u) {
+  return location.protocol === "https:" && /^http:\/\//i.test(u);
+}
+// Ordre des essais : https d'abord, puis le reste. Le flux n°1 est celui qui a
+// le plus de chances de démarrer, donc le lecteur démarre plus vite.
+function orderedStreams(c) {
+  const idx = c.streams.map((u, i) => i);
+  return idx.sort((a, b) => isMixedContent(c.streams[a]) - isMixedContent(c.streams[b]));
 }
 
 function loadStream(c, streamIdx) {
+  // Nettoyage complet de la tentative précédente
+  clearTimeout(streamWatchdog);
   if (hls) { try { hls.destroy(); } catch {} hls = null; }
+  player.onerror = null;
   player.removeAttribute("src");
   player.load();
+  const token = ++streamToken;
   $("#streamInfo").textContent = `Flux ${streamIdx + 1}/${c.streams.length}`;
   const url = c.streams[streamIdx];
-  // Tous les flux passent par le proxy local (CORS + User-Agent + même origine)
-  const proxied = "/stream/" + encodeURIComponent(url);
-  showMsg(`Lecture de ${c.name} (flux ${streamIdx + 1})`);
+  // Passage par le proxy quand il est disponible (CORS + User-Agent + même origine).
+  // Sur Firebase Hosting sans proxy configuré, on lit directement la source.
+  const useProxy = proxyEnabled() && proxyOk !== false && !directFallback;
+  const src = useProxy ? proxyUrl(url) : url;
+  setStreamMode(useProxy ? "proxy" : "direct");
+  showMsg(useProxy
+    ? `Lecture de ${c.name} (flux ${streamIdx + 1})`
+    : `Lecture de ${c.name} (flux ${streamIdx + 1}) — lecture directe`);
 
   const onError = () => {
+    // Le proxy a échoué (absent, bloqué…) : nouvelle tentative en lecture directe.
+    // Si la sonde a déclaré le proxy hors ligne, on ne perd pas de temps : on
+    // passe directement au flux suivant.
+    if (useProxy) {
+      directFallback = true;
+      setStreamMode("fallback");
+      showMsg(proxyOk === false
+        ? "Proxy hors ligne : lecture directe…"
+        : "Proxy indisponible : nouvelle tentative en lecture directe…");
+      setTimeout(() => loadStream(c, streamIdx), 400);
+      return;
+    }
     if (streamIdx + 1 < c.streams.length) {
       showMsg(`Flux ${streamIdx + 1} indisponible : essai du flux suivant…`);
-      setTimeout(() => loadStream(c, streamIdx + 1), 600);
+      // 0 ms : chaque essai coûtait 0,6 s, soit plusieurs secondes d'attente
+      // avant d'atteindre le flux qui marche. Plus d'attente inutile.
+      setTimeout(() => loadStream(c, streamIdx + 1), 0);
     } else {
       showMsg("Aucun flux n'est disponible pour cette chaîne (bloqué ou hors service).");
       $("#playerOverlay").classList.remove("hidden");
     }
   };
 
+  // Watchdog : si rien ne démarre en 12 s, on ne reste pas bloqué à attendre
+  streamWatchdog = setTimeout(() => {
+    if (token !== streamToken) return;
+    if (player.readyState === 0) {
+      showMsg("Le flux met trop de temps à répondre : chaîne suivante…");
+      onError();
+    }
+  }, 12000);
+
+  // Démarrage effectif (appelé dès que HLS a des données, pas seulement le manifest)
+  const startPlayback = () => {
+    if (token !== streamToken) return;
+    const p = player.play();
+    if (p && p.catch) {
+      p.catch(err => {
+        // "NotAllowedError" = démarrage avec son bloqué par le navigateur :
+        // on relance en muet (autorisé) et on laisse les contrôles pour le son.
+        if (autoplayWanted && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+          player.muted = true;
+          player.play().then(() => {
+            showMsg("Lecture démarrée en muet (cliquez sur le lecteur pour le son).");
+          }).catch(() => {});
+        }
+      });
+    }
+  };
+
   player.onerror = onError;
   if (window.Hls && Hls.isSupported() && url.includes(".m3u8")) {
-    hls = new Hls({ maxBufferLength: 30 });
-    hls.on(Hls.Events.ERROR, evt => { if (evt.fatal) onError(); });
-    hls.loadSource(proxied);
+    hls = new Hls({
+      maxBufferLength: 20,       // 30 s de buffer avant démarrage = démarrage lent
+      maxMaxBufferLength: 40,
+      liveSyncDurationCount: 3,  // se placer au bord du direct
+      manifestLoadingTimeOut: 8000,
+      manifestLoadingMaxRetry: 2,
+      levelLoadingTimeOut: 8000,
+      fragLoadingTimeOut: 12000,
+      fragLoadingMaxRetry: 2,
+      startLevel: -1,            // premier niveau dispo = image plus tôt
+    });
+    hls.on(Hls.Events.ERROR, (evt, data) => {
+      if (!data || !data.fatal) return;
+      // Erreur réseau passagère : un seul essai de reprise avant de changer de flux
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (data.details || "").includes("LoadError")) {
+        try { hls.startLoad(); return; } catch {}
+      }
+      onError();
+    });
+    hls.on(Hls.Events.MANIFEST_PARSED, startPlayback);
+    hls.on(Hls.Events.FRAG_BUFFERED, startPlayback);   // ceinture et bretelles
     hls.attachMedia(player);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(() => {}));
+    hls.loadSource(src);
   } else if (url.includes(".m3u8")) {
-    player.src = proxied; // Safari & dérivés
+    player.src = src; // Safari & dérivés
   } else {
-    player.src = proxied;
-    player.play().catch(() => {});
+    player.src = src;
+    startPlayback();
   }
+  // Le watchdog est posé plus haut : il vaut pour HLS comme pour le direct.
+}
+
+// Relance la chaîne en cours si le lecteur est ouvert (changement de proxy)
+function replayCurrent() {
+  if (!modal.classList.contains("open")) return;
+  const c = state.currentFiltered[state.currentIdx];
+  if (c) loadStream(c, 0);
+}
+
+function setStreamMode(mode) {
+  const el = $("#streamMode");
+  if (!el) return;
+  const map = {
+    proxy: ["live-badge proxy", '<i class="fa-solid fa-circle"></i> Flux via proxy'],
+    direct: ["live-badge", '<i class="fa-solid fa-circle"></i> Flux direct'],
+    fallback: ["live-badge local", '<i class="fa-solid fa-triangle-exclamation"></i> Lecture directe (proxy hors ligne)'],
+  };
+  const [cls, html] = map[mode] || map.direct;
+  el.className = cls;
+  el.innerHTML = html;
+}
+
+/* ---------- PANNEAU MODE DIRECT ---------- */
+function renderProxyPanel() {
+  if (!$("#proxyPanel")) return;
+  const base = proxyBase();
+  const hosted = isFirebaseHosting();
+  const active = proxyEnabled() && proxyOk !== false && !directFallback;
+  $("#proxyInput").value = base;
+  $("#proxyPanelTitle").textContent = active
+    ? (base ? "Lecture directe — proxy externe actif" : "Lecture directe — proxy de ce serveur actif")
+    : "Lecture directe — pas de proxy, flux lus depuis leur source";
+  $("#proxyPanelDesc").textContent = active
+    ? (base
+        ? "Les flux TV passent par le proxy que vous avez configuré (CORS et User-Agent contournés)."
+        : "Les flux TV passent par le proxy /stream/ de ce serveur (server.py ou Docker) — CORS contourné, lecture fiable.")
+    : (hosted && !base
+        ? "Firebase Hosting sans plan Blaze : aucune fonction proxy n'est déployée, les flux sont lus en direct "
+          + "depuis leur source (certains peuvent être bloqués par CORS ou géoblocage). Pour un proxy gratuit, "
+          + "lancez server.py ou l'image Docker, puis collez son adresse ci-contre."
+        : "Le proxy /stream/ n'a pas répondu (serveur arrêté ou adresse erronée). Vérifiez l'adresse du proxy "
+          + "ci-contre : lancez « python3 server.py 8000 » ou « docker compose up » sur la machine qui doit servir de proxy.");
+  const chips = [];
+  if (base) chips.push(base + "/stream/…");
+  chips.push("python3 server.py 8000");
+  chips.push("docker compose up");
+  $("#proxyPanelTargets").innerHTML = chips.map(t => `<span class="proxy-url">${t}</span>`).join(" ");
+  $("#proxyClear").style.display = base ? "" : "none";
+  $("#proxySave").classList.add("btn-primary");
+  setStreamMode(active ? "proxy" : "direct");
+  renderHeroBadge();
+}
+
+// Relit la configuration du proxy et vérifie qu'il répond
+async function refreshProxyStatus() {
+  proxyOk = null;
+  renderProxyPanel();
+  await probeProxy();
+  renderProxyPanel();
+}
+
+$("#proxySave").addEventListener("click", () => {
+  const raw = $("#proxyInput").value.trim().replace(/\/+$/, "");
+  if (!raw) {
+    localStorage.removeItem(proxyKey);
+    showProxyMsg("Proxy par défaut rétabli.", "ok");
+    directFallback = false;
+    renderProxyPanel();
+    return;
+  }
+  if (!/^https?:\/\/[^/]+/i.test(raw)) {
+    showProxyMsg("Adresse invalide : elle doit commencer par http:// ou https://", "err");
+    return;
+  }
+  localStorage.setItem(proxyKey, raw);
+  directFallback = false;
+  showProxyMsg("Proxy enregistré : " + raw + "/stream/ — vérification…", "ok");
+  refreshProxyStatus().then(() => {
+    showProxyMsg(
+      proxyOk
+        ? "Proxy joignable — les flux passeront par " + raw + "/stream/"
+        : "Proxy injoignable — les flux seront lus en direct (vérifiez l'adresse et que le serveur tourne).",
+      proxyOk ? "ok" : "err"
+    );
+    replayCurrent();
+  });
+});
+$("#proxyClear").addEventListener("click", () => {
+  localStorage.removeItem(proxyKey);
+  directFallback = false;
+  $("#proxyInput").value = "";
+  showProxyMsg("Proxy par défaut rétabli.", "ok");
+  refreshProxyStatus().then(replayCurrent);
+});
+function showProxyMsg(text, kind) {
+  const el = $("#proxyMsg");
+  if (!el) return;
+  el.className = "proxy-msg " + (kind || "");
+  el.textContent = text;
 }
 
 $("#playerOverlay").addEventListener("click", () => player.play().catch(() => {}));
@@ -1594,19 +1846,23 @@ $("#playBtn").addEventListener("click", () => {
 });
 $("#prevBtn").addEventListener("click", () => zap(-1));
 $("#nextBtn").addEventListener("click", () => zap(1));
-$("#reloadBtn").addEventListener("click", () => {
-  const c = state.currentFiltered[state.currentIdx];
-  if (c) loadStream(c, 0);
-});
+$("#reloadBtn").addEventListener("click", reloadCurrent);
 function zap(dir) {
   const n = state.currentFiltered.length;
   if (n < 2) return;
   state.currentIdx = (state.currentIdx + dir + n) % n;
   openChannel(state.currentIdx);
 }
+// Les anciens handlers de rechargement pouvaient viser c.streams[0] (souvent un
+// flux mort) : ils passent désormais par le même tri que le démarrage.
+function reloadCurrent() {
+  const c = state.currentFiltered[state.currentIdx];
+  if (c) loadStream(c, orderedStreams(c)[0] ?? 0);
+}
 function closeModal() {
   modal.classList.remove("open");
   exitTvMode();
+  clearTimeout(streamWatchdog);
   if (hls) { try { hls.destroy(); } catch {} hls = null; }
   player.pause();
 }
@@ -1684,7 +1940,7 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 /* ================= BIBLIOTHÈQUE — TOUT 100 % GRATUIT ================= */
-let library = { films: [], series: [], anime: [], manga: [], podcasts: [], musique: [] };
+let library = { films: [], series: [], podcasts: [], musique: [] };
 let libTab = "films";
 let libSearch = "";
 const libCardMap = new Map(); // uid -> { item, cat }
@@ -1693,18 +1949,17 @@ let session = { movie: null, code: null, host: false, members: {} };
 let fb = { ready: false, app: null, db: null, docRef: null, unsub: null };
 
 const LIB_CAT_LABEL = {
-  films: "Film", series: "Série", anime: "Animé",
-  manga: "Manga", podcasts: "Podcast", musique: "Musique",
+  films: "Film", series: "Série", podcasts: "Podcast", musique: "Musique",
 };
 
 function initLibrary() {
+  // Uniquement du contenu jouable : on écarte toute entrée sans URL de lecture
+  const playableOnly = list => (list || []).filter(m => m && m.url && m.playable !== false);
   library = {
-    films: state.content.films || [],
-    series: state.content.series || [],
-    anime: state.content.anime || [],
-    manga: state.content.manga || [],
-    podcasts: state.content.podcasts || [],
-    musique: state.content.musique || [],
+    films: playableOnly(state.content.films),
+    series: playableOnly(state.content.series),
+    podcasts: playableOnly(state.content.podcasts),
+    musique: playableOnly(state.content.musique),
   };
   const tabs = document.querySelectorAll("#libTabs .lib-tab");
   tabs.forEach(t => t.addEventListener("click", () => {
@@ -1736,8 +1991,6 @@ function libMeta(m) {
   if (m.year) parts.push(escapeHtml(m.year));
   if (m.duration) parts.push(m.duration + " min");
   if (m.episodes) parts.push(m.episodes + " ép.");
-  if (m.chapters) parts.push(m.chapters + " chap.");
-  if (m.volumes) parts.push(m.volumes + " vol.");
   if (m.studio) parts.push(escapeHtml(m.studio));
   if (m.author) parts.push(escapeHtml(m.author));
   return parts.join(" · ");
@@ -1815,33 +2068,18 @@ function renderSearchResults(grid) {
 function buildCard(m, cat) {
   const uid = ++libUid;
   libCardMap.set(uid, { item: m, cat });
-  const badge = m.playable
-    ? `<span class="movie-badge"><i class="fa-solid fa-circle"></i> Gratuit</span>`
-    : `<span class="movie-badge" style="background:rgba(148,163,184,.25);color:var(--gray)"><i class="fa-solid fa-circle"></i> Catalogue</span>`;
   const poster = m.poster
     ? `<img src="${m.poster}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
     : "";
   const isAudio = cat === "musique" || cat === "podcasts";
-  // Bouton d'action : uniquement pour le contenu JOUABLE.
-  // Le contenu catalogue (animés/mangas) n'a pas de flux → pas de bouton,
-  // la carte reste cliquable pour ouvrir la fiche d'info.
-  const action = m.playable
-    ? `<button class="lib-play" data-uid="${uid}"><i class="fa-solid fa-${isAudio ? 'headphones' : 'play'}"></i> ${isAudio ? "Écouter" : "Voir"}</button>`
-    : `<span class="lib-info-note"><i class="${cat === 'manga' ? 'fa-solid fa-book' : 'fa-solid fa-info'}"></i> Fiche catalogue</span>`;
-  const descPreview = (!m.playable && m.description)
-    ? `<div class="movie-desc" title="${escapeHtml(m.description)}">${escapeHtml(m.description.slice(0, 90))}…</div>`
-    : "";
-  // Badge score (animés/mangas) — étoile + note sur la poster
-  const scoreBadge = (m.score && m.score > 0)
-    ? `<span class="score-badge"><i class="fa-solid fa-star"></i> ${Math.round(m.score)}${m.score >= 80 ? ' <i class="fa-solid fa-fire"></i>' : ''}</span>`
-    : "";
+  // Toute carte affichée est jouable : un seul bouton, pas de fiche morte.
+  const action = `<button class="lib-play" data-uid="${uid}"><i class="fa-solid fa-${isAudio ? 'headphones' : 'play'}"></i> ${isAudio ? "Écouter" : "Voir"}</button>`;
   return `<div class="movie-card" data-uid="${uid}">
-    ${badge}
-    <div class="movie-poster">${poster}${scoreBadge}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : cat === 'manga' ? 'book' : 'film'}"></i></div></div>
+    <span class="movie-badge"><i class="fa-solid fa-circle"></i> Gratuit</span>
+    <div class="movie-poster">${poster}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : 'film'}"></i></div></div>
     <div class="movie-body">
       <div class="movie-title" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</div>
       <div class="movie-meta">${libMeta(m)}</div>
-      ${descPreview}
       <span class="lib-cat-tag">${LIB_CAT_LABEL[cat]}</span>
       ${action}
     </div>
@@ -1865,12 +2103,11 @@ function bindCards(grid, defaultCat, results) {
 
 /* ---- RANGES « TENDANCES » (style PrimeVideo) ---- */
 const TRENDS_ROWS = [
-  { cat: "films",     ico: "fa-film",     label: "Films à regarder", sort: "default" },
-  { cat: "anime",     ico: "fa-dragon",   label: "Meilleurs animés", sort: "score" },
-  { cat: "manga",     ico: "fa-book",     label: "Mangas notés",     sort: "score" },
-  { cat: "nouveautes", ico: "fa-sparkles", label: "Nouveautés",       sort: "year", mixed: true },
-  { cat: "podcasts",  ico: "fa-podcast",  label: "Podcasts à écouter", sort: "default" },
-  { cat: "musique",   ico: "fa-music",    label: "Musique à découvrir", sort: "default" },
+  { cat: "films",       ico: "fa-film",     label: "Films à regarder",    sort: "default" },
+  { cat: "series",      ico: "fa-tv",       label: "Séries à enchaîner",  sort: "default" },
+  { cat: "nouveautes",  ico: "fa-sparkles", label: "Nouveautés",          sort: "year", mixed: true },
+  { cat: "podcasts",    ico: "fa-podcast",  label: "Podcasts à écouter",  sort: "default" },
+  { cat: "musique",     ico: "fa-music",    label: "Musique à découvrir", sort: "default" },
 ];
 
 function trendMeta(m, cat) {
@@ -1889,14 +2126,11 @@ function buildTrendCard(m, cat) {
   const poster = m.poster
     ? `<img src="${m.poster}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
     : "";
-  const scoreBadge = (m.score && m.score > 0)
-    ? `<span class="score-badge"><i class="fa-solid fa-star"></i> ${Math.round(m.score)}</span>`
-    : "";
   const playIcon = (cat === "musique" || cat === "podcasts")
     ? '<i class="fa-solid fa-headphones"></i>' : '<i class="fa-solid fa-play"></i>';
-  const tcPlay = m.playable ? `<div class="tc-play" data-uid="${uid}">${playIcon}</div>` : "";
+  const tcPlay = `<div class="tc-play" data-uid="${uid}">${playIcon}</div>`;
   return `<div class="trend-card" data-uid="${uid}">
-    <div class="tc-poster">${poster}${scoreBadge}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : cat === 'manga' ? 'book' : 'film'}"></i></div></div>
+    <div class="tc-poster">${poster}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : 'film'}"></i></div></div>
     <div class="tc-body">
       <div class="tc-title" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</div>
       <div class="tc-meta">${trendMeta(m, cat)}</div>
@@ -1912,15 +2146,13 @@ function renderTrendsInto(wrap) {
     // Collecter les items sous forme {m, cat} (mode mixte pour Nouveautés)
     let pairs;
     if (row.mixed) {
-      // Nouveautés : mélange films/séries/animés/mangas, tri par année décroissante
-      pairs = ["films", "series", "anime", "manga"]
+      // Nouveautés : mélange films/séries, tri par année décroissante
+      pairs = ["films", "series"]
         .flatMap(c => (library[c] || []).map(m => ({ m, cat: c })));
       pairs.sort((a, b) => (b.m.year || 0) - (a.m.year || 0));
     } else {
       pairs = (library[row.cat] || []).map(m => ({ m, cat: row.cat }));
-      if (row.sort === "score") {
-        pairs.sort((a, b) => (b.m.score || 0) - (a.m.score || 0));
-      } else if (row.sort === "year") {
+      if (row.sort === "year") {
         pairs.sort((a, b) => (b.m.year || 0) - (a.m.year || 0));
       }
     }
@@ -1989,12 +2221,12 @@ function renderTrends() {
 /* ---------- Lecture / ouverture d'un contenu ---------- */
 function openContentObj(m, cat) {
   if (!m) return;
-  // Mettre à jour l'onglet courant pour le contexte de lecture
-  libTab = cat;
-  if (!m.playable && (cat === "anime" || cat === "manga")) {
-    showInfoModal(m);
+  if (!m.url) {
+    // Sécurité : aucune fiche sans lecture possible n'est ouverte
+    showMsg(`« ${m.title} » n'a pas de flux disponible.`);
     return;
   }
+  libTab = cat; // contexte de lecture (audio/vidéo, podcast…)
   openSession(m);
 }
 function openContent(idx) {
@@ -2002,33 +2234,6 @@ function openContent(idx) {
   if (m) openContentObj(m, libTab);
 }
 
-function showInfoModal(m) {
-  // Fiche catalogue détaillée (animés/mangas) — pas de lecteur
-  const badges = [];
-  if (m.year) badges.push(`<span class="info-badge"><i class="fa-solid fa-calendar"></i> ${escapeHtml(m.year)}</span>`);
-  if (m.episodes) badges.push(`<span class="info-badge"><i class="fa-solid fa-film"></i> ${m.episodes} ép.</span>`);
-  if (m.chapters) badges.push(`<span class="info-badge"><i class="fa-solid fa-book"></i> ${m.chapters} chap.</span>`);
-  if (m.volumes) badges.push(`<span class="info-badge"><i class="fa-solid fa-book-open"></i> ${m.volumes} vol.</span>`);
-  if (m.format) badges.push(`<span class="info-badge"><i class="fa-solid fa-tag"></i> ${escapeHtml(m.format)}</span>`);
-  if (m.studio) badges.push(`<span class="info-badge"><i class="fa-solid fa-building"></i> ${escapeHtml(m.studio)}</span>`);
-  if (m.status) badges.push(`<span class="info-badge"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(m.status)}</span>`);
-  const synopsis = m.description
-    ? `<div class="info-synopsis"><h4><i class="fa-solid fa-align-left"></i> Synopsis</h4><p>${escapeHtml(m.description)}</p></div>`
-    : `<div class="info-synopsis"><h4><i class="fa-solid fa-align-left"></i> Synopsis</h4><p class="muted">Synopsis non disponible pour ce titre.</p></div>`;
-  $("#sessionTitle").textContent = m.title;
-  $("#sessionSub").textContent = libMeta(m) || m.source;
-  $("#sessionCode").textContent = "—";
-  $("#sessionStatus").className = "session-status local";
-  $("#sessionStatus").textContent = `Catalogue — ${m.source} (données libres)`;
-  $("#sessionMembers").innerHTML = `
-    <div class="info-badges">${badges.join("")}</div>
-    ${synopsis}
-    <div class="info-source"><i class="fa-solid fa-database"></i> Source : ${escapeHtml(m.source)}</div>`;
-  $("#sessionDownload").style.display = "none";
-  const v = $("#sessionPlayer");
-  v.pause(); v.removeAttribute("src"); v.load();
-  $("#sessionModal").classList.add("open");
-}
 
 /* ---------- SESSION STREAMING ---------- */
 function genCode() {
@@ -2062,6 +2267,15 @@ function startPlayer(m, isAudio) {
     showSessionMsg(`Podcast « ${m.title} » — chargement du flux…`);
     fetchPodcast(m, v);
   } else if (m.url) {
+    // Média direct (film Internet Archive, musique MP3…) : lecture directe, sans proxy.
+    // Si le navigateur échoue (CORS / source capricieuse) et qu'un proxy existe, on réessaie via lui.
+    v.onerror = () => {
+      if (proxyEnabled() && proxyOk !== false && !/\/stream\//.test(v.src)) {
+        showSessionMsg("Lecture directe impossible : nouvelle tentative via le proxy…");
+        v.src = proxyUrl(m.url);
+        v.play().catch(() => {});
+      }
+    };
     v.src = m.url;
     showSessionMsg(`${isAudio ? "Écoute" : "Lecture"} de « ${m.title} » — 100 % gratuit`);
     v.play().catch(() => {});
@@ -2069,7 +2283,7 @@ function startPlayer(m, isAudio) {
 }
 
 function fetchPodcast(m, v) {
-  const proxied = "/stream/" + encodeURIComponent(m.url);
+  const proxied = proxyEnabled() ? proxyUrl(m.url) : m.url;
   fetch(proxied)
     .then(r => r.text())
     .then(xml => {
@@ -2287,6 +2501,7 @@ navLinks.forEach(l => l.addEventListener("click", (e) => {
 /* ---------- LANCEMENT ---------- */
 initLibrary();
 initFirebase();
+refreshProxyStatus();
 </script>
 <!-- ============ MODAL SESSION STREAMING ============ -->
 <div class="session-modal" id="sessionModal">

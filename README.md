@@ -34,18 +34,37 @@ docker compose up -d --build
 Puis ouvrir http://localhost:8000. Le container sert les fichiers statiques et le proxy
 de flux sur `0.0.0.0:8000`, accessible de l'extérieur.
 
-> **Serveur obligatoire** (`server.py`) : il sert les fichiers statiques **et agit comme proxy
+> **Proxy recommandé** (`server.py`) : il sert les fichiers statiques **et agit comme proxy
 > de flux** (`/stream/<URL>`). Les chaînes TV étant hébergées sur des serveurs externes
 > qui bloquent souvent les requêtes navigateur (CORS / User-Agent), le proxy récupère les
-> flux avec un UA navigateur et les renvoie en même origine. Sans ce proxy, **aucune chaîne
-> ne se lance**.
+> flux avec un UA navigateur et les renvoie en même origine : c'est le mode le plus fiable.
+> Sans proxy (site 100 % statique), la lecture reste possible en direct mais certaines
+> chaînes sont bloquées par CORS/géoblocage.
 
 ## 📡 Proxy de flux
 
 - `/stream/<URL encodée>` → récupère la source distante et sert le contenu avec
-  `Access-Control-Allow-Origin: *`
-- Tous les flux passent par ce proxy dans l'interface (même pour Safari et les flux directs)
+  `Access-Control-Allow-Origin: *` ; les playlists M3U8 sont réécrites (segments, clés,
+  sous-playlists) en URLs **relatives** pour continuer à passer par le proxy
+- `/stream/__health` → réponse `yazzy-proxy: ok` : le site **sonde** le proxy au chargement
+  pour savoir s'il doit l'utiliser (sinon il lit la source directement, sans erreur bruyante)
+- Un badge dans le lecteur indique le mode réel : **Flux via proxy**, **Flux direct**, ou
+  **Lecture directe (proxy hors ligne)**
 - Si un flux échoue, le lecteur tente automatiquement le flux suivant (3 par chaîne)
+
+### Proxy externe depuis un site statique (Firebase Hosting, GitHub Pages…)
+
+Le site est hébergé sur Firebase Hosting (gratuit) : aucune fonction serveur n'y tourne.
+Lancez le proxy sur la machine de votre choix et indiquez son adresse dans le panneau
+**« Lecture directe »** en haut du site (mémorisée dans `localStorage`) :
+
+```bash
+python3 server.py 8000          # ou : docker compose up -d --build
+# puis dans le site : http://<ip-de-la-machine>:8000
+```
+
+Les flux passent alors par `http://<machine>:8000/stream/…` (CORS ouvert, UA navigateur,
+réécriture des playlists) — comme en local.
 
 ## ✨ Fonctionnalités
 
@@ -57,28 +76,30 @@ de flux sur `0.0.0.0:8000`, accessible de l'extérieur.
   Premier League…), films, programmes kids et infos, classés par catégorie avec des
   onglets (Tout / Sport / Films / Kids / Infos), visibles dès l'entrée du site
 - **Matchs à la une — Affiches** : affiches « TeamA vs TeamB » avec logos, compétition
-  et badge En direct/À …, issues du guide AGENCE-BUZZLE (713 matchs, incl. Ligue des
-  Champions et PSG vs Aston Villa sur Canal+)
-- **Bibliothèque « tout 100 % gratuit »** : films, séries, **animés**, **mangas**,
-  **podcasts** et **musique**, avec **onglets** et **moteur de recherche unifié** sur
-  toute la bibliothèque. Sources **100 % gratuites** (pas d'abonnement API payant) :
+  et badge En direct/À …, uniquement pour les matchs **réellement diffusés sur une
+  chaîne gratuite** du catalogue (les affiches réservées au payant ne sont pas affichées)
+- **Bibliothèque « tout 100 % gratuit »** : films, séries, **podcasts** et **musique**,
+  avec **onglets** et **moteur de recherche unifié** sur toute la bibliothèque.
+  **Chaque entrée est jouable** : aucune fiche sans flux. Sources **100 % gratuites** :
   - **Internet Archive** → films, séries, musique (domaine public, **jouables**)
   - **Wikimedia Commons** → films, courts-métrages (domaine public, **jouables**)
-  - **AniList + Jikan + Kitsu** → animés & mangas (**3 bases gratuites**, recoupées
-    et dédupliquées par titre, données libres sans clé)
+  - **PeerTube** → vidéos libres (**jouables**)
+  - **Library of Congress** → films domaine public, MP4 directs (**jouables**)
+  - **Europeana** → ~12 000 vidéos européennes `reusability=open` (**jouables**)
   - **iTunes Search API** → podcasts (RSS gratuits, **jouables**)
 - **Session de streaming Firebase** : créez une session de visionnage, partagez le code,
   regardez un film/un podcast en même temps avec présence en temps réel (Firebase
   Firestore). Sans Firebase, mode local (navigateur uniquement)
-- **Matchs 100 % gratuits** : affiches de matchs issues de **AGENCE-BUZZLE** (713 matchs,
-  Ligue des Champions, PSG vs Aston Villa sur Canal+) et **TheSportsDB** (toutes ligues,
-  scores, logos — API gratuite)
+- **Matchs 100 % gratuits** : affiches de matchs issues de **AGENCE-BUZZLE**, filtrées
+  pour ne garder que celles qu'une chaîne gratuite du catalogue diffuse (les matchs
+  uniquement sur Canal+/beIN/RMC — donc non regardables — sont retirés)
 - **Guide des programmes (EPG)** : guides multiples (broadcastatlas + epg.kanya.io +
   AGENCE-BUZZLE) couvrant 750+ chaînes, affichage du programme en cours sur chaque carte
   et panneau complet dans le lecteur
 - **Mode TV** : lecteur en **plein écran** avec HUD de zapping
 - **Zapping** entre les chaînes depuis le lecteur
 - **Flux de secours** : si un lien ne répond pas, le lecteur essaie automatiquement le suivant
+  (sans délai artificiel, et en écartant les flux que la page ne peut pas lire)
 - Interface **responsive** (mobile, tablette, TV)
 
 ## 🎨 Charte graphique
@@ -95,19 +116,33 @@ Les chaînes, les liens, les guides et les films évoluent chaque jour. Pour met
 python3 build_data.py      # chaînes + guides + matchs (data.json, epg.json, hot.json, matchs.json)
 python3 build_movies.py    # films 100 % gratuits (movies.json)
 python3 build_commons.py   # films/courts 100 % gratuits (commons.json, Wikimedia Commons)
-python3 build_content.py   # bibliothèque complète : films, séries, animés, mangas, podcasts, musique + matchs (content.json)
+python3 build_content.py   # bibliothèque jouable : films, séries, podcasts, musique (content.json)
+python3 build_loc.py         # films domaine public Library of Congress (loc.json)
+python3 build_europeana.py   # vidéos européennes open (europeana.json, clé gratuite)
+python3 clean_unplayable.py  # filet de sécurité : purge tout contenu sans flux de lecture
 ```
+
+> **Automatisation** : `.github/workflows/refresh-data.yml` régénère tout le
+> catalogue **chaque lundi** (et sur demande dans l'onglet *Actions*), puis committe
+> les JSON. Pour Europeana, ajoutez `EUROPEANA_API_KEY` dans
+> *Settings → Secrets and variables → Actions* (sans la clé, l'étape est ignorée).
 
 - `build_data.py` régénère `data.json`, `epg.json`, `hot.json` et `matchs.json`.
 - `build_movies.py` récupère les longs-métrages **domaine public** d'Internet Archive
   (collections + genres + décennies).
 - `build_commons.py` récupère les films/courts-métrages **domaine public** de **Wikimedia Commons** (2e dépôt).
-- `build_content.py` assemble la bibliothèque complète **100 % gratuite** :
+- `build_content.py` assemble la bibliothèque **100 % jouable** :
   - **Internet Archive** → films, séries, musique (jouables)
   - **Wikimedia Commons** → films, courts-métrages (jouables)
-  - **AniList + Jikan + Kitsu** → animés, mangas (3 bases gratuites, recoupées)
+  - **PeerTube** → vidéos libres (jouables)
   - **iTunes Search API** → podcasts (RSS gratuits, jouables)
-  - **TheSportsDB** → matchs toutes ligues (API gratuite, clé publique)
+- `clean_unplayable.py` supprime des JSON publiés tout ce qui n'a pas de flux :
+  animés/mangas (métadonnées AniList sans épisode), matchs sans diffuseur gratuit,
+  entrées sans `url`. Le site n'affiche donc **que du contenu qui se lance**.
+
+> **Règle du projet** : rien n'est publié s'il ne peut pas être lu. Animés et mangas
+> ont été retirés : AniList/Jikan/Kitsu ne fournissent aucune URL de lecture, ces
+> onglets ne menaient qu'à des fiches mortes.
 
 ## 🌐 Publier le portail gratuitement
 
@@ -117,6 +152,54 @@ il peut être hébergé gratuitement sur :
 - **GitHub Pages** : pousser le dossier dans un dépôt, activer Pages dans les réglages
 - **Netlify** : glisser-déposer le dossier sur [app.netlify.com/drop](https://app.netlify.com/drop)
 - **Vercel** : `npx vercel` dans le dossier
+- **Firebase Hosting** : `./deploy_firebase.sh` (Hosting seul, **gratuit**, sans plan Blaze)
+
+### Pourquoi `firebase deploy` échoue sur le plan gratuit ?
+
+`firebase deploy` déploie **aussi les Cloud Functions** (le proxy `streamProxy`) : Firebase
+exige alors le plan **Blaze** pour activer `cloudfunctions`, `cloudbuild` et
+`artifactregistry`, d'où l'erreur :
+
+```
+Error: Your project yazzy-tv must be on the Blaze (pay-as-you-go) plan…
+```
+
+Deux solutions, aucune n'est payante :
+
+1. **Déployer le site seul** (recommandé) : `./deploy_firebase.sh` ou
+   `firebase deploy --only hosting`. Le site fonctionne, les flux sont lus en direct
+   (ou via un proxy externe configuré dans l'interface).
+2. **Activer le plan Blaze** (carte requise, quota gratuit généreux) puis
+   `./deploy_firebase.sh full` : la fonction `streamProxy` est déployée et le proxy
+   `/stream/` est alors intégré au domaine Firebase.
+
+Pour éviter l'erreur à chaque fois, vérifiez que `firebase.json` n'a pas de `rewrite`
+vers `streamProxy` (c'est le cas par défaut ici) : Hosting est alors seul ciblé.
+
+## ⏱️ Pourquoi une chaîne met du temps à démarrer (et ce qui a été corrigé)
+
+Diagnostic des causes réelles, dans l'ordre d'impact :
+
+1. **Contenu mixte (1 483 chaînes, 15 % du catalogue)** : sur une page `https://`,
+   le navigateur **refuse** un flux `http://`. Le lecteur tournait dans le vide puis
+   affichait « aucun flux disponible ». → Les flux `http` sont maintenant triés en
+   dernier, signalés à l'ouverture, et lisibles via le proxy (qui, lui, peut les
+   récupérer) ou via le proxy externe.
+2. **Délai artificiel entre les essais (0,6 s × jusqu'à 3 flux)**, + un repli proxy
+   supplémentaire de 0,4 s : jusqu'à ≈2 s d'attente *avant* même de contacter le
+   bon flux. → Passage immédiat au flux suivant.
+3. **Buffer trop gros** : HLS.js était réglé sur `maxBufferLength: 30` (30 s de vidéo
+   avant de démarrer). → 20 s, au bord du direct (`liveSyncDurationCount: 3`),
+   timeouts courts, premier niveau disponible (`startLevel: -1`).
+4. **Démarrage avec son bloqué** (`NotAllowedError`) : le `play()` échouait
+   silencieusement, l'écran restait sur le gros bouton play. → Relance automatique
+   en muet + message clair.
+5. **Attente infinie** quand la source ne répond pas : → watchdog de 12 s qui passe
+   au flux suivant, et une seule reprise réseau sur erreur passagère HLS.
+6. **Côté proxy** : en-têtes incomplets (beaucoup de CDN renvoient 403 sans
+   `Origin`/`Accept-Language`), timeout de 45 s, et URLs relatives d'une playlist
+   résolues sur la mauvaise base après redirection. → En-têtes navigateur complets,
+   timeout 20 s, réécriture basée sur l'URL finale.
 
 ## ⚠️ Remarques
 
@@ -125,6 +208,8 @@ il peut être hébergé gratuitement sur :
 - La lecture utilise [HLS.js](https://github.com/video-dev/hls.js) **vendu localement**
   (`hls.min.js`, pas de dépendance CDN) avec repli
   automatique sur le lecteur natif (Safari).
+- **Firebase Hosting seul (Spark)** : le proxy `/stream/` n'existe pas ; le site le détecte
+  et bascule en lecture directe, ou utilise le proxy externe configuré dans l'interface.
 - **Firebase** est vendu localement (`firebase-app-compat.js` + `firebase-firestore-compat.js`) :
   le SDK est toujours disponible, il se connecte dès qu'une configuration est fournie dans
   le modal « Firebase » (sauvegardée dans `localStorage`). Sans configuration, mode local.

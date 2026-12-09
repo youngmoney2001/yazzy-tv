@@ -1,0 +1,88 @@
+name: Rafraîchir les données Yazzy TV
+
+# Le catalogue (chaînes, EPG, films, podcasts) vieillit vite : ce workflow le
+# régénère chaque semaine et sur demande, puis committe les JSON mis à jour.
+# Places gratuites : 2 000 min/mois sur les runners publics (largement assez).
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"      # chaque lundi 03:00 UTC
+  workflow_dispatch:          # bouton « Run workflow » manuel
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Chaînes + EPG + programmes chauds + matchs
+        run: python3 build_data.py || echo "::warning::build_data.py a échoué"
+
+      - name: Films Internet Archive
+        run: python3 build_movies.py || echo "::warning::build_movies.py a échoué"
+
+      - name: Wikimedia Commons
+        run: python3 build_commons.py || echo "::warning::build_commons.py a échoué"
+
+      - name: Library of Congress
+        run: python3 build_loc.py || echo "::warning::build_loc.py a échoué"
+
+      - name: PeerTube
+        run: python3 build_peertube.py || echo "::warning::build_peertube.py a échoué"
+
+      - name: Europeana (clé facultative)
+        env:
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+        run: |
+          if [ -z "$EUROPEANA_API_KEY" ]; then
+            echo "EUROPEANA_API_KEY absente : étape ignorée (ajoutez-la dans Settings → Secrets)"
+          else
+            python3 build_europeana.py || echo "::warning::build_europeana.py a échoué"
+          fi
+
+      - name: Bibliothèque jouable
+        run: python3 build_content.py
+
+      - name: Purge du contenu non jouable (règle du projet)
+        run: python3 clean_unplayable.py
+
+      - name: Vérification
+        run: |
+          python3 - <<'PY'
+          import json
+          c = json.load(open("content.json"))
+          bad = []
+          for k, v in c.items():
+              if isinstance(v, list):
+                  bad += [m for m in v if not m.get("url")]
+          print("clés:", [k for k in c if isinstance(c[k], list)])
+          print("total jouable:", sum(len(v) for v in c.values() if isinstance(v, list)))
+          print("entrées sans flux:", len(bad))
+          assert not bad, "des entrées sans URL sont publiées"
+          PY
+
+      - name: Commit des données
+        run: |
+          git config user.name "Yazzy TV Bot"
+          git config user.email "bot@yazzy.tv"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Aucun changement"
+          else
+            git commit -m "Données rafraîchies automatiquement ($(date -u +%Y-%m-%d))"
+            git push
+          fi

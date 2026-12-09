@@ -64,6 +64,8 @@ def load_films():
         with open("movies.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
+            if not m.get("videoUrl"):
+                continue  # pas de flux → jamais affiché
             out.append({
                 "id": m["id"],
                 "title": m["title"],
@@ -119,7 +121,42 @@ def load_films():
             })
     except Exception as e:
         print(f"  ! films peertube : {e}")
-    print(f"  Films : {len(out)} (Internet Archive + Wikimedia + PeerTube)")
+    # Dépôts 4 et 5 : Library of Congress (loc.json) et Europeana (europeana.json).
+    # Ces fichiers sont produits par build_loc.py / build_europeana.py ; s'ils sont
+    # absents, on continue sans erreur (aucune régression du catalogue existant).
+    for path, src_label in (("loc.json", "Library of Congress (domaine public)"),
+                            ("europeana.json", "Europeana (archives européennes, droits ouverts)")):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            continue
+        except Exception as e:
+            print(f"  ! {path} illisible : {e}")
+            continue
+        added = 0
+        for m in data.get("movies", []):
+            if not m.get("url"):
+                continue  # jamais de fiche sans flux
+            if m["title"].lower() in seen:
+                continue
+            seen.add(m["title"].lower())
+            out.append({
+                "id": m.get("id") or f"ext-{len(out)}",
+                "title": m["title"],
+                "year": m.get("year"),
+                "duration": m.get("duration"),
+                "description": clean_desc(m.get("description", "")),
+                "poster": m.get("poster"),
+                # https obligatoire : sinon le navigateur bloque le flux (contenu mixte)
+                "url": str(m["url"]).replace("http://", "https://", 1),
+                "playable": True,
+                "source": src_label,
+            })
+            added += 1
+        print(f"  + {added} depuis {path}")
+
+    print(f"  Films : {len(out)} (Internet Archive + Wikimedia + PeerTube + LOC + Europeana)")
     return out
 
 
@@ -581,26 +618,33 @@ def main():
     content = {}
     content["films"] = load_films()
     content["series"] = build_series()
-    content["anime"], content["manga"] = build_anime_manga()
     content["podcasts"] = build_podcasts()
     content["musique"] = build_music()
-    content["matchs_sportsdb"] = build_matches_sportsdb()
+    # Animés / mangas (AniList/Jikan/Kitsu) et matchs TheSportsDB sont RETIRÉS :
+    # ces sources ne fournissent aucune URL de lecture (métadonnées seules),
+    # donc des fiches mortes. Tout ce qui est publié doit être jouable.
+    build_anime_manga = None  # noqa: F841 (conservé pour référence, plus utilisé)
+    build_matches_sportsdb = None  # noqa: F841
+
+    # Filet de sécurité : aucune entrée sans URL de lecture
+    for key in ("films", "series", "podcasts", "musique"):
+        content[key] = [m for m in content[key] if m.get("url")]
 
     total = sum(len(content[k]) for k in
-                ["films", "series", "anime", "manga", "podcasts", "musique"])
+                ["films", "series", "podcasts", "musique"])
     content["generated"] = {
         "updated": time.strftime("%Y-%m-%d %H:%M"),
         "sources": ["Internet Archive", "Wikimedia Commons", "PeerTube",
-                    "AniList", "Jikan", "Kitsu",
-                    "iTunes Search API", "TheSportsDB"],
+                    "iTunes Search API"],
         "total_items": total,
-        "note": "Toutes les sources sont GRATUITES (sans abonnement API payant). "
-                "Seuls les contenus reels sont affiches comme jouables.",
+        "note": "Uniquement du contenu JOUABLE dans le navigateur : chaque entrée a une "
+                "URL de lecture. Animés/mangas (métadonnées sans flux) et matchs sans "
+                "diffuseur gratuit ne sont pas publiés.",
     }
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(content, f, ensure_ascii=False, indent=2)
     print("\n=== Bibliotheque 100 % gratuite ===")
-    for k in ["films", "series", "anime", "manga", "podcasts", "musique", "matchs_sportsdb"]:
+    for k in ["films", "series", "podcasts", "musique"]:
         print(f"  {k} : {len(content[k])}")
     print(f"  TOTAL contenus : {total}")
     print(f"  Ecrit dans {OUT}")
