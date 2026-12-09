@@ -77,12 +77,17 @@ jobs:
         run: python3 clean_unplayable.py
 
       # --------------------------------------------------- vérification + rollback
+      # Le catalogue est aussi comparé au MEILLEUR état jamais publié (state.json).
+      # Indispensable : sur un runner neuf, l'ancien et le nouveau fichier peuvent
+      # être tous deux appauvris — l'ancien garde-fou ne voyait que la différence
+      # locale, d'où la perte 1 565 → 249 au run #1.
       - name: Vérification et restauration si le catalogue a rétréci
         run: |
           python3 - <<'PY'
-          import json, os, shutil, sys
+          import json, os, shutil, subprocess, sys
 
-          # nombre d'entrées utiles d'un fichier JSON
+          FLOOR = 1400   # plancher absolu de la bibliothèque
+
           def count(path):
               try:
                   d = json.load(open(path, encoding="utf-8"))
@@ -92,35 +97,57 @@ jobs:
                   return len(d)
               return sum(len(v) for v in d.values() if isinstance(v, list)) or len(d)
 
-          # fichiers où une baisse est TOUJOURS suspecte (le catalogue ne doit pas maigrir)
-          protected = ["content.json", "movies.json", "commons.json", "peertube.json",
-                       "data.json"]
+          def content_total():
+              d = json.load(open("content.json", encoding="utf-8"))
+              return sum(len(v) for v in d.values() if isinstance(v, list))
+
+          protected = ["content.json", "movies.json", "commons.json", "peertube.json", "data.json"]
+          best = json.load(open("state.json", encoding="utf-8")) if os.path.exists("state.json") else {}
           problems = []
+
           for f in protected:
-              old = count(os.path.join(".baseline", f))
               new = count(f)
-              if old <= 0:
+              local = count(os.path.join(".baseline", f))
+              ref = max(local, best.get(f, -1))
+              if ref > 0 and 0 <= new < ref:
+                  problems.append(f"{f}: {ref} -> {new}")
+                  # on prend la source la plus riche : git HEAD ou .baseline
+                  if best.get(f, -1) >= local:
+                      subprocess.run(["git", "checkout", "HEAD", "--", f], check=False)
+                  if count(f) < ref:
+                      baseline = os.path.join(".baseline", f)
+                      if os.path.exists(baseline) and count(baseline) >= ref:
+                          shutil.copyfile(baseline, f)
                   continue
-              if new < old:
-                  problems.append(f"{f}: {old} → {new}")
-                  shutil.copyfile(os.path.join(".baseline", f), f)  # rollback
-          # contrôle de la règle « que du jouable »
+              if new > best.get(f, -1):
+                  best[f] = new
+
+          # plancher absolu : un catalogue trop petit est restauré depuis git
+          total = content_total()
+          if total < FLOOR:
+              print(f"::error::catalogue sous le plancher ({total} < {FLOOR}) -> restauration")
+              subprocess.run(["git", "checkout", "HEAD", "--", "content.json"], check=False)
+              total = content_total()
+              if total < FLOOR:
+                  sys.exit("Impossible de restaurer le catalogue")
+              best["content.json"] = total
+
           c = json.load(open("content.json", encoding="utf-8"))
           bad = [m for v in c.values() if isinstance(v, list) for m in v if not m.get("url")]
           if bad:
               sys.exit(f"{len(bad)} entrées sans URL publiées")
+
+          json.dump(best, open("state.json", "w", encoding="utf-8"), indent=2, sort_keys=True)
+
           if problems:
-              print("::warning::Fichiers restaurés (nouvelles données plus pauvres) :")
+              print("::warning::Fichiers restaurés (données plus pauvres) :")
               for p in problems:
                   print("  -", p)
-          else:
-              print("Aucun rétrécissement détecté.")
           for k, v in c.items():
               if isinstance(v, list):
                   print(f"  {k:10} {len(v)}")
-          total = sum(len(v) for v in c.values() if isinstance(v, list))
           print("TOTAL jouable :", total)
-          assert total > 0, "catalogue vide"
+          assert total >= FLOOR, "catalogue trop petit"
           PY
 
       - name: Commit des données
