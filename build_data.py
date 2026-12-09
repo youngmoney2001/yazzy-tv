@@ -358,21 +358,33 @@ def main():
         x = unicodedata.normalize("NFKD", x or "").encode("ascii", "ignore").decode()
         return re.sub(r"[^a-z0-9]+", "", x.lower())
 
-    if os.path.exists("fast.json"):
+    fast = []
+    for extra in ("fast.json", "providers.json"):
+        if not os.path.exists(extra):
+            continue
         try:
-            with open("fast.json", encoding="utf-8") as f:
-                fast = json.load(f).get("channels") or []
+            with open(extra, encoding="utf-8") as f:
+                fast += json.load(f).get("channels") or []
         except Exception as e:
-            print(f"  ⚠ fast.json illisible ({e}) : ignoré")
-            fast = []
+            print(f"  ⚠ {extra} illisible ({e}) : ignoré")
         urls_known = {u for c in out for u in c["streams"]}
         names_known = {(norm_name(c["name"]), c["country"]) for c in out}
         added = 0
+        # Même chaîne servie par un autre tuyau (Pluto vs Samsung vs app officielle) :
+        # c'est une source de plus, on l'ajoute à la chaîne existante au lieu de la
+        # masquer — sinon FIFA+, beIN XTRA, CBS Sports… n'ont qu'un seul lien.
+        by_name = {(norm_name(c["name"]), c["country"]): c for c in out}
+        links_added = 0
         for c in fast:
             if not c.get("streams") or c["streams"][0] in urls_known:
                 continue
             key = (norm_name(c.get("name")), c.get("country", ""))
-            if key in names_known:
+            twin = by_name.get(key)
+            if twin is not None:
+                if len(twin["streams"]) < 3 and c["streams"][0] not in twin["streams"]:
+                    twin["streams"].append(c["streams"][0])
+                    urls_known.add(c["streams"][0])
+                    links_added += 1
                 continue
             out.append({
                 "id": c["id"], "name": c["name"], "logo": c.get("logo", ""),
@@ -380,9 +392,10 @@ def main():
                 "streams": c["streams"][:3],
             })
             urls_known.update(c["streams"])
-            names_known.add(key)
+            by_name[key] = out[-1]
             added += 1
-        print(f"✅ {added} chaînes FAST ajoutées (sport / cinéma / divertissement)")
+        print(f"✅ {added} chaînes FAST ajoutées, {links_added} sources supplémentaires "
+              f"pour des chaînes déjà présentes (sport / cinéma / divertissement)")
 
     # Contrôle réseau : on ne publie que des flux qui répondent vraiment.
     print("\n\n  Contrôle des flux (une requête par flux) :", flush=True)

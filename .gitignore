@@ -18,3 +18,4 @@ __pycache__/
 # Cache des playlists FAST (téléchargées par build_fast.py)
 .fast_cache/
 .tmp/
+.providers_cache/

@@ -293,6 +293,23 @@ Exemples : **beIN SPORTS XTRA**, DAZN, CBS Sports HQ, FOX Sports, NBC Sports NOW
 FloHockey, Monster Jam, NFL Channel, les **Ciné Action / Horreur / Western /
 Sci-Fi de Pluto TV France**, Samsung « 100 % Cinema » et « 100 % Comedy ».
 
+### Fournisseurs nommés : FIFA+, DAZN, SportyTV
+
+`build_providers.py` garantit une entrée dédiée pour chacun, même quand les
+grilles Pluto/Samsung ne les listent pas ce jour-là (recherche dans les flux
+publics iptv-org, puis sonde habituelle) :
+
+| Fournisseur | Contenu | Statut |
+|---|---|---|
+| **FIFA+** | matchs et documentaires FIFA, gratuit | présent (US, FR…), chaînes Pluto FR + Samsung FR |
+| **DAZN** | chaînes gratuites : Ringside, Rise, Combat, Darts, TV | 11 chaînes (UK, US, DE, AT, CA, FR) |
+| **SportyTV** | sport gratuit (Sporty Group, Afrique) + « Sporty TV » tchèque | `providers.json` → chaîne CZ (antik.sk) ; l'appli SportyTV est géoverrouillée aux régions africaines, son flux n'est pas public |
+
+Quand une chaîne existe déjà mais qu'un autre service la propose aussi, la
+seconde adresse est **ajoutée comme source de secours** (3 maximum par chaîne) :
+si un tuyau tombe, le lecteur essaie le suivant — c'est ce qui manquait à FIFA+,
+beIN XTRA ou CBS Sports.
+
 > Ces flux sont légaux **parce que les plateformes les diffusent gratuitement**.
 > Ils passent par le relais communautaire `jmp2.uk` (déjà utilisé par une partie
 > du catalogue) et peuvent être limités à certains pays.
