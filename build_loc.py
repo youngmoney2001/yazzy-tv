@@ -151,8 +151,9 @@ def build():
     out = []
     failures = 0
     for q in QUERIES:
-        url = (f"{API}?q={urllib.parse.quote(q)}&fo=json&c={ROWS}"
-               f"&fa=online-format:video")
+        # Pas de filtre « online-format » : trop restrictif, il ne renvoyait presque
+        # rien. Le tri se fait ensuite sur les droits + la présence d'un MP4.
+        url = f"{API}?q={urllib.parse.quote(q)}&fo=json&c={ROWS}"
         try:
             data = fetch_json(url)
         except Exception as e:
