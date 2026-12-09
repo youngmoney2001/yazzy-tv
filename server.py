@@ -32,6 +32,10 @@ def rewrite_playlist(text: str, base_url: str) -> str:
     - URI="..." (dans #EXT-X-MEDIA, #EXT-X-KEY, #EXT-X-MAP, #EXT-X-I-FRAME-STREAM-INF)
     - Lignes de URI seules (variantes #EXT-X-STREAM-INF, segments, etc.)
     Les URLs absolues et relatives sont normalisées puis encodées.
+
+    Les URLs produites sont RELATIVES (pas de "/stream/" en dur) : les playlists
+    fonctionnent donc aussi bien quand le proxy est servi à la racine du site que
+    lorsqu'il est appelé depuis une autre origine (proxy externe, Cloud Run…).
     """
     out_lines = []
     for line in text.splitlines():
@@ -41,14 +45,14 @@ def rewrite_playlist(text: str, base_url: str) -> str:
             def repl_uri(m):
                 raw = m.group(1)
                 resolved = urljoin(base_url, raw)
-                return 'URI="/stream/' + quote(resolved, safe="") + '"'
+                return 'URI="' + quote(resolved, safe="") + '"'
             new_line = re.sub(r'URI="([^"]+)"', repl_uri, line)
             out_lines.append(new_line)
             continue
         # Ligne de URI seule (segment / variante / playlist)
         if stripped and not stripped.startswith("#"):
             resolved = urljoin(base_url, stripped)
-            out_lines.append("/stream/" + quote(resolved, safe=""))
+            out_lines.append(quote(resolved, safe=""))
             continue
         out_lines.append(line)
     return "\n".join(out_lines)
@@ -133,6 +137,17 @@ class YazzyHandler(SimpleHTTPRequestHandler):
     def proxy(self, encoded_url):
         """Proxy de flux : /stream/<URL encodée> → contenu distant avec CORS."""
         url = unquote(encoded_url)
+        # Sonde de disponibilité : le client vérifie que /stream/ est bien un proxy
+        # et non la page d'accueil d'un hébergeur statique (marqueur « yazzy-proxy »).
+        if url in ("__health", "/__health", ""):
+            body = b"yazzy-proxy: ok"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if not url.startswith("http"):
             self.send_error(400, "URL invalide")
             return

@@ -107,6 +107,46 @@
     background: var(--blue-soft); padding: 6px 12px; border-radius: 999px;
   }
   .topnav-badge i { color: #22c55e; font-size: 8px; }
+  /* Bandeau : mode Direct (proxy) */
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: rgba(34, 197, 94, .12); color: #22c55e; white-space: nowrap;
+  }
+  .live-badge.proxy { background: var(--blue-soft); color: #60a5fa; }
+  .live-badge.local { background: rgba(148, 163, 184, .15); color: var(--gray); }
+  .live-badge i { font-size: 7px; }
+  .live-badge.local i { display: none; }
+  .proxy-panel {
+    margin: 0 20px 22px; max-width: 1500px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: var(--card); padding: 14px 18px;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  }
+  .proxy-panel .proxy-ico {
+    width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px;
+    display: grid; place-items: center; font-size: 16px;
+    background: var(--blue-soft); color: var(--blue);
+  }
+  .proxy-panel .proxy-txt { flex: 1; min-width: 220px; }
+  .proxy-panel .proxy-txt b { font-size: 14px; }
+  .proxy-panel .proxy-txt div { font-size: 12px; color: var(--gray); margin-top: 2px; }
+  .proxy-panel .proxy-url {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: #93c5fd; background: #0b1220;
+    border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px;
+    display: inline-block; margin-top: 6px; word-break: break-all;
+  }
+  .proxy-panel input.proxy-input {
+    flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: #0b1220; color: var(--white);
+    font-size: 13px; outline: none;
+  }
+  .proxy-panel input.proxy-input:focus { border-color: var(--blue); }
+  .proxy-panel .proxy-actions { display: flex; gap: 8px; }
+  .proxy-msg { width: 100%; font-size: 12px; color: var(--gray); }
+  .proxy-msg.ok { color: #22c55e; }
+  .proxy-msg.err { color: #f87171; }
 
   /* ============ SECTION HEADERS (style MyCanal) ============ */
   .section-title {
@@ -950,12 +990,29 @@
       <h1 class="hero-name" id="heroName"></h1>
       <div class="hero-country" id="heroCountry"></div>
       <div class="hero-program" id="heroProgram"></div>
+      <div style="margin-top:10px;"><span class="live-badge" id="heroLive"></span></div>
     </div>
     <div style="display:flex; gap:12px; flex-wrap:wrap;">
       <button class="hero-play" id="heroPlay"><i class="fa-solid fa-play"></i> Regarder</button>
       <button class="hero-surprise" id="heroSurprise"><i class="fa-solid fa-shuffle"></i> Chaîne surprise</button>
     </div>
   </div>
+</section>
+
+<!-- ============ MODE DIRECT (proxy /stream/) ============ -->
+<section class="proxy-panel" id="proxyPanel">
+  <span class="proxy-ico"><i class="fa-solid fa-tower-broadcast"></i></span>
+  <div class="proxy-txt">
+    <b id="proxyPanelTitle">Lecture directe dans le navigateur</b>
+    <div id="proxyPanelDesc"></div>
+    <div id="proxyPanelTargets"></div>
+  </div>
+  <input class="proxy-input" id="proxyInput" placeholder="Adresse du proxy (ex : http://192.168.1.20:8000)" autocomplete="off" spellcheck="false">
+  <div class="proxy-actions">
+    <button class="btn btn-primary" id="proxySave"><i class="fa-solid fa-check"></i> Utiliser</button>
+    <button class="btn btn-ghost" id="proxyClear" title="Revenir au proxy par défaut"><i class="fa-solid fa-rotate-left"></i></button>
+  </div>
+  <div class="proxy-msg" id="proxyMsg"></div>
 </section>
 
 <!-- ============ MATCHS À LA UNE : AFFICHES ============ -->
@@ -1085,6 +1142,7 @@
       <button class="ctrl-btn" id="nextBtn" title="Suivant">Chaîne suivante <i class="fa-solid fa-forward-step"></i></button>
       <button class="ctrl-btn" id="reloadBtn" title="Recharger la chaîne"><i class="fa-solid fa-rotate-right"></i> Recharger</button>
       <div class="ctrl-spacer"></div>
+      <span class="count-badge" id="streamMode"></span>
       <span class="count-badge" id="streamInfo"></span>
     </div>
     <div class="epg-panel">
@@ -1108,6 +1166,51 @@
 const $ = s => document.querySelector(s);
 const favKey = "yazzy_tv_favs";
 let favs = JSON.parse(localStorage.getItem(favKey) || "[]");
+
+/* ---------- PROXY DE FLUX (/stream/) ---------- */
+// Firebase Hosting en plan gratuit (Spark) ne peut pas exécuter de Cloud Functions :
+// /stream/ y renverrait index.html. On détermine donc où envoyer les flux :
+//   1. proxy explicite configuré ici (localStorage) — ex. http://192.168.1.20:8000
+//   2. sinon même origine — fonctionne avec server.py, Docker, Cloud Run…
+//   3. sinon (Firebase Hosting seul) lecture directe, avec repli automatique.
+const proxyKey = "yazzy_proxy";
+let directFallback = false; // le proxy vient d'échouer : on retente en direct
+let proxyOk = null;         // null = non vérifié, true = joignable, false = hors ligne
+
+function isFirebaseHosting() {
+  return /(^|\.)(web\.app|firebaseapp\.com)$/.test(location.hostname);
+}
+function proxyBase() {
+  return (localStorage.getItem(proxyKey) || "").trim().replace(/\/+$/, "");
+}
+function proxyUrl(target) {
+  return proxyBase() + "/stream/" + encodeURIComponent(target);
+}
+function proxyEnabled() {
+  return !!proxyBase() || !isFirebaseHosting();
+}
+// Vérifie que le proxy répond bien (page « proxy partagé »/hébergeur sans fonction…)
+async function probeProxy() {
+  if (!proxyEnabled()) {
+    proxyOk = false;
+    return false;
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const res = await fetch(proxyBase() + "/stream/__health", {
+      signal: ctl.signal,
+      cache: "no-store",
+    });
+    const txt = await res.text();
+    proxyOk = res.ok && txt.includes("yazzy-proxy");
+  } catch {
+    proxyOk = false;
+  } finally {
+    clearTimeout(timer);
+  }
+  return proxyOk;
+}
 
 const state = {
   channels: [], countries: {}, categories: {}, epg: {}, hot: { programs: [] },
@@ -1432,6 +1535,19 @@ function renderHero(c) {
   } else {
     $("#heroProgram").innerHTML = `<b>En direct</b> · ${c.streams.length} flux disponible${c.streams.length > 1 ? "s" : ""}`;
   }
+  renderHeroBadge();
+}
+
+function renderHeroBadge() {
+  const el = $("#heroLive");
+  if (!el) return;
+  if (proxyEnabled() && !directFallback) {
+    el.className = "live-badge proxy";
+    el.innerHTML = '<i class="fa-solid fa-circle"></i> Lecture proxy active';
+  } else {
+    el.className = "live-badge";
+    el.innerHTML = '<i class="fa-solid fa-circle"></i> Lecture directe';
+  }
 }
 function randomChannel(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -1519,6 +1635,7 @@ function openChannel(idx) {
   $("#modalFav").innerHTML = favs.includes(c.id) ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>';
   modal.classList.add("open");
   renderEpg(c);
+  directFallback = false; // nouvelle chaîne : on retente le proxy
   loadStream(c, 0);
 }
 
@@ -1528,11 +1645,28 @@ function loadStream(c, streamIdx) {
   player.load();
   $("#streamInfo").textContent = `Flux ${streamIdx + 1}/${c.streams.length}`;
   const url = c.streams[streamIdx];
-  // Tous les flux passent par le proxy local (CORS + User-Agent + même origine)
-  const proxied = "/stream/" + encodeURIComponent(url);
-  showMsg(`Lecture de ${c.name} (flux ${streamIdx + 1})`);
+  // Passage par le proxy quand il est disponible (CORS + User-Agent + même origine).
+  // Sur Firebase Hosting sans proxy configuré, on lit directement la source.
+  const useProxy = proxyEnabled() && proxyOk !== false && !directFallback;
+  const src = useProxy ? proxyUrl(url) : url;
+  setStreamMode(useProxy ? "proxy" : "direct");
+  showMsg(useProxy
+    ? `Lecture de ${c.name} (flux ${streamIdx + 1})`
+    : `Lecture de ${c.name} (flux ${streamIdx + 1}) — lecture directe`);
 
   const onError = () => {
+    // Le proxy a échoué (absent, bloqué…) : nouvelle tentative en lecture directe.
+    // Si la sonde a déclaré le proxy hors ligne, on ne perd pas de temps : on
+    // passe directement au flux suivant.
+    if (useProxy) {
+      directFallback = true;
+      setStreamMode("fallback");
+      showMsg(proxyOk === false
+        ? "Proxy hors ligne : lecture directe…"
+        : "Proxy indisponible : nouvelle tentative en lecture directe…");
+      setTimeout(() => loadStream(c, streamIdx), 400);
+      return;
+    }
     if (streamIdx + 1 < c.streams.length) {
       showMsg(`Flux ${streamIdx + 1} indisponible : essai du flux suivant…`);
       setTimeout(() => loadStream(c, streamIdx + 1), 600);
@@ -1546,15 +1680,114 @@ function loadStream(c, streamIdx) {
   if (window.Hls && Hls.isSupported() && url.includes(".m3u8")) {
     hls = new Hls({ maxBufferLength: 30 });
     hls.on(Hls.Events.ERROR, evt => { if (evt.fatal) onError(); });
-    hls.loadSource(proxied);
+    hls.loadSource(src);
     hls.attachMedia(player);
     hls.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(() => {}));
   } else if (url.includes(".m3u8")) {
-    player.src = proxied; // Safari & dérivés
+    player.src = src; // Safari & dérivés
   } else {
-    player.src = proxied;
+    player.src = src;
     player.play().catch(() => {});
   }
+}
+
+// Relance la chaîne en cours si le lecteur est ouvert (changement de proxy)
+function replayCurrent() {
+  if (!modal.classList.contains("open")) return;
+  const c = state.currentFiltered[state.currentIdx];
+  if (c) loadStream(c, 0);
+}
+
+function setStreamMode(mode) {
+  const el = $("#streamMode");
+  if (!el) return;
+  const map = {
+    proxy: ["live-badge proxy", '<i class="fa-solid fa-circle"></i> Flux via proxy'],
+    direct: ["live-badge", '<i class="fa-solid fa-circle"></i> Flux direct'],
+    fallback: ["live-badge local", '<i class="fa-solid fa-triangle-exclamation"></i> Lecture directe (proxy hors ligne)'],
+  };
+  const [cls, html] = map[mode] || map.direct;
+  el.className = cls;
+  el.innerHTML = html;
+}
+
+/* ---------- PANNEAU MODE DIRECT ---------- */
+function renderProxyPanel() {
+  if (!$("#proxyPanel")) return;
+  const base = proxyBase();
+  const hosted = isFirebaseHosting();
+  const active = proxyEnabled() && proxyOk !== false && !directFallback;
+  $("#proxyInput").value = base;
+  $("#proxyPanelTitle").textContent = active
+    ? (base ? "Lecture directe — proxy externe actif" : "Lecture directe — proxy de ce serveur actif")
+    : "Lecture directe — pas de proxy, flux lus depuis leur source";
+  $("#proxyPanelDesc").textContent = active
+    ? (base
+        ? "Les flux TV passent par le proxy que vous avez configuré (CORS et User-Agent contournés)."
+        : "Les flux TV passent par le proxy /stream/ de ce serveur (server.py ou Docker) — CORS contourné, lecture fiable.")
+    : (hosted && !base
+        ? "Firebase Hosting sans plan Blaze : aucune fonction proxy n'est déployée, les flux sont lus en direct "
+          + "depuis leur source (certains peuvent être bloqués par CORS ou géoblocage). Pour un proxy gratuit, "
+          + "lancez server.py ou l'image Docker, puis collez son adresse ci-contre."
+        : "Le proxy /stream/ n'a pas répondu (serveur arrêté ou adresse erronée). Vérifiez l'adresse du proxy "
+          + "ci-contre : lancez « python3 server.py 8000 » ou « docker compose up » sur la machine qui doit servir de proxy.");
+  const chips = [];
+  if (base) chips.push(base + "/stream/…");
+  chips.push("python3 server.py 8000");
+  chips.push("docker compose up");
+  $("#proxyPanelTargets").innerHTML = chips.map(t => `<span class="proxy-url">${t}</span>`).join(" ");
+  $("#proxyClear").style.display = base ? "" : "none";
+  $("#proxySave").classList.add("btn-primary");
+  setStreamMode(active ? "proxy" : "direct");
+  renderHeroBadge();
+}
+
+// Relit la configuration du proxy et vérifie qu'il répond
+async function refreshProxyStatus() {
+  proxyOk = null;
+  renderProxyPanel();
+  await probeProxy();
+  renderProxyPanel();
+}
+
+$("#proxySave").addEventListener("click", () => {
+  const raw = $("#proxyInput").value.trim().replace(/\/+$/, "");
+  if (!raw) {
+    localStorage.removeItem(proxyKey);
+    showProxyMsg("Proxy par défaut rétabli.", "ok");
+    directFallback = false;
+    renderProxyPanel();
+    return;
+  }
+  if (!/^https?:\/\/[^/]+/i.test(raw)) {
+    showProxyMsg("Adresse invalide : elle doit commencer par http:// ou https://", "err");
+    return;
+  }
+  localStorage.setItem(proxyKey, raw);
+  directFallback = false;
+  showProxyMsg("Proxy enregistré : " + raw + "/stream/ — vérification…", "ok");
+  refreshProxyStatus().then(() => {
+    showProxyMsg(
+      proxyOk
+        ? "Proxy joignable — les flux passeront par " + raw + "/stream/"
+        : "Proxy injoignable — les flux seront lus en direct (vérifiez l'adresse et que le serveur tourne).",
+      proxyOk ? "ok" : "err"
+    );
+    replayCurrent();
+  });
+});
+$("#proxyClear").addEventListener("click", () => {
+  localStorage.removeItem(proxyKey);
+  directFallback = false;
+  $("#proxyInput").value = "";
+  showProxyMsg("Proxy par défaut rétabli.", "ok");
+  refreshProxyStatus().then(replayCurrent);
+});
+function showProxyMsg(text, kind) {
+  const el = $("#proxyMsg");
+  if (!el) return;
+  el.className = "proxy-msg " + (kind || "");
+  el.textContent = text;
 }
 
 $("#playerOverlay").addEventListener("click", () => player.play().catch(() => {}));
@@ -2062,6 +2295,15 @@ function startPlayer(m, isAudio) {
     showSessionMsg(`Podcast « ${m.title} » — chargement du flux…`);
     fetchPodcast(m, v);
   } else if (m.url) {
+    // Média direct (film Internet Archive, musique MP3…) : lecture directe, sans proxy.
+    // Si le navigateur échoue (CORS / source capricieuse) et qu'un proxy existe, on réessaie via lui.
+    v.onerror = () => {
+      if (proxyEnabled() && proxyOk !== false && !/\/stream\//.test(v.src)) {
+        showSessionMsg("Lecture directe impossible : nouvelle tentative via le proxy…");
+        v.src = proxyUrl(m.url);
+        v.play().catch(() => {});
+      }
+    };
     v.src = m.url;
     showSessionMsg(`${isAudio ? "Écoute" : "Lecture"} de « ${m.title} » — 100 % gratuit`);
     v.play().catch(() => {});
@@ -2069,7 +2311,7 @@ function startPlayer(m, isAudio) {
 }
 
 function fetchPodcast(m, v) {
-  const proxied = "/stream/" + encodeURIComponent(m.url);
+  const proxied = proxyEnabled() ? proxyUrl(m.url) : m.url;
   fetch(proxied)
     .then(r => r.text())
     .then(xml => {
@@ -2287,6 +2529,7 @@ navLinks.forEach(l => l.addEventListener("click", (e) => {
 /* ---------- LANCEMENT ---------- */
 initLibrary();
 initFirebase();
+refreshProxyStatus();
 </script>
 <!-- ============ MODAL SESSION STREAMING ============ -->
 <div class="session-modal" id="sessionModal">

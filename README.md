@@ -34,18 +34,37 @@ docker compose up -d --build
 Puis ouvrir http://localhost:8000. Le container sert les fichiers statiques et le proxy
 de flux sur `0.0.0.0:8000`, accessible de l'extérieur.
 
-> **Serveur obligatoire** (`server.py`) : il sert les fichiers statiques **et agit comme proxy
+> **Proxy recommandé** (`server.py`) : il sert les fichiers statiques **et agit comme proxy
 > de flux** (`/stream/<URL>`). Les chaînes TV étant hébergées sur des serveurs externes
 > qui bloquent souvent les requêtes navigateur (CORS / User-Agent), le proxy récupère les
-> flux avec un UA navigateur et les renvoie en même origine. Sans ce proxy, **aucune chaîne
-> ne se lance**.
+> flux avec un UA navigateur et les renvoie en même origine : c'est le mode le plus fiable.
+> Sans proxy (site 100 % statique), la lecture reste possible en direct mais certaines
+> chaînes sont bloquées par CORS/géoblocage.
 
 ## 📡 Proxy de flux
 
 - `/stream/<URL encodée>` → récupère la source distante et sert le contenu avec
-  `Access-Control-Allow-Origin: *`
-- Tous les flux passent par ce proxy dans l'interface (même pour Safari et les flux directs)
+  `Access-Control-Allow-Origin: *` ; les playlists M3U8 sont réécrites (segments, clés,
+  sous-playlists) en URLs **relatives** pour continuer à passer par le proxy
+- `/stream/__health` → réponse `yazzy-proxy: ok` : le site **sonde** le proxy au chargement
+  pour savoir s'il doit l'utiliser (sinon il lit la source directement, sans erreur bruyante)
+- Un badge dans le lecteur indique le mode réel : **Flux via proxy**, **Flux direct**, ou
+  **Lecture directe (proxy hors ligne)**
 - Si un flux échoue, le lecteur tente automatiquement le flux suivant (3 par chaîne)
+
+### Proxy externe depuis un site statique (Firebase Hosting, GitHub Pages…)
+
+Le site est hébergé sur Firebase Hosting (gratuit) : aucune fonction serveur n'y tourne.
+Lancez le proxy sur la machine de votre choix et indiquez son adresse dans le panneau
+**« Lecture directe »** en haut du site (mémorisée dans `localStorage`) :
+
+```bash
+python3 server.py 8000          # ou : docker compose up -d --build
+# puis dans le site : http://<ip-de-la-machine>:8000
+```
+
+Les flux passent alors par `http://<machine>:8000/stream/…` (CORS ouvert, UA navigateur,
+réécriture des playlists) — comme en local.
 
 ## ✨ Fonctionnalités
 
@@ -117,6 +136,29 @@ il peut être hébergé gratuitement sur :
 - **GitHub Pages** : pousser le dossier dans un dépôt, activer Pages dans les réglages
 - **Netlify** : glisser-déposer le dossier sur [app.netlify.com/drop](https://app.netlify.com/drop)
 - **Vercel** : `npx vercel` dans le dossier
+- **Firebase Hosting** : `./deploy_firebase.sh` (Hosting seul, **gratuit**, sans plan Blaze)
+
+### Pourquoi `firebase deploy` échoue sur le plan gratuit ?
+
+`firebase deploy` déploie **aussi les Cloud Functions** (le proxy `streamProxy`) : Firebase
+exige alors le plan **Blaze** pour activer `cloudfunctions`, `cloudbuild` et
+`artifactregistry`, d'où l'erreur :
+
+```
+Error: Your project yazzy-tv must be on the Blaze (pay-as-you-go) plan…
+```
+
+Deux solutions, aucune n'est payante :
+
+1. **Déployer le site seul** (recommandé) : `./deploy_firebase.sh` ou
+   `firebase deploy --only hosting`. Le site fonctionne, les flux sont lus en direct
+   (ou via un proxy externe configuré dans l'interface).
+2. **Activer le plan Blaze** (carte requise, quota gratuit généreux) puis
+   `./deploy_firebase.sh full` : la fonction `streamProxy` est déployée et le proxy
+   `/stream/` est alors intégré au domaine Firebase.
+
+Pour éviter l'erreur à chaque fois, vérifiez que `firebase.json` n'a pas de `rewrite`
+vers `streamProxy` (c'est le cas par défaut ici) : Hosting est alors seul ciblé.
 
 ## ⚠️ Remarques
 
@@ -125,6 +167,8 @@ il peut être hébergé gratuitement sur :
 - La lecture utilise [HLS.js](https://github.com/video-dev/hls.js) **vendu localement**
   (`hls.min.js`, pas de dépendance CDN) avec repli
   automatique sur le lecteur natif (Safari).
+- **Firebase Hosting seul (Spark)** : le proxy `/stream/` n'existe pas ; le site le détecte
+  et bascule en lecture directe, ou utilise le proxy externe configuré dans l'interface.
 - **Firebase** est vendu localement (`firebase-app-compat.js` + `firebase-firestore-compat.js`) :
   le SDK est toujours disponible, il se connecte dès qu'une configuration est fournie dans
   le modal « Firebase » (sauvegardée dans `localStorage`). Sans configuration, mode local.

@@ -3,19 +3,20 @@
     "public": ".",
     "ignore": [
       "firebase.json",
+      ".firebaserc",
       "**/.git/**",
       "**/node_modules/**",
       "**/__pycache__/**",
       "*.py",
+      "**/*.py",
+      "*.sh",
       "Dockerfile",
       "docker-compose.yml",
-      "README*"
-    ],
-    "rewrites": [
-      {
-        "source": "/stream/**",
-        "function": "streamProxy"
-      }
+      ".dockerignore",
+      "functions/**",
+      "README*",
+      "package.json",
+      "package-lock.json"
     ],
     "headers": [
       {
