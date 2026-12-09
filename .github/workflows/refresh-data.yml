@@ -50,6 +50,9 @@ jobs:
       - name: Chaînes FAST (Pluto TV, Samsung TV Plus, Roku) — sport / cinéma / divertissement
         run: python3 build_fast.py || echo "::warning::build_fast.py a échoué (fast.json conservé)"
 
+      - name: Fournisseurs nommés (FIFA+, DAZN, SportyTV)
+        run: python3 build_providers.py || echo "::warning::build_providers.py a échoué (providers.json conservé)"
+
       - name: Chaînes + EPG + programmes chauds + matchs
         run: python3 build_data.py || echo "::warning::build_data.py a échoué"
 
@@ -117,6 +120,11 @@ jobs:
               if fast_n < 200:
                   print(f"::warning::fast.json trop pauvre ({fast_n}) : restauration")
                   subprocess.run(["git", "checkout", "HEAD", "--", "fast.json"], check=False)
+          # providers.json : FIFA+ / DAZN / SportyTV. S'il se vide (source muette),
+          # on garde la version publiée pour ne pas les faire disparaître du site.
+          if os.path.exists("providers.json") and count("providers.json") < 1:
+              print("::warning::providers.json vide : restauration de la version publiée")
+              subprocess.run(["git", "checkout", "HEAD", "--", "providers.json"], check=False)
 
           # Garde-fou spécifique aux chaînes : plancher large + contrôle de la
           # qualité (aucune chaîne sans flux, aucune URL manifestement morte).
