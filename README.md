@@ -176,6 +176,34 @@ Deux solutions, aucune n'est payante :
 Pour éviter l'erreur à chaque fois, vérifiez que `firebase.json` n'a pas de `rewrite`
 vers `streamProxy` (c'est le cas par défaut ici) : Hosting est alors seul ciblé.
 
+## 🚑 « Aucun flux ne démarre » — la vraie cause (décembre 2026)
+
+Symptôme : sur le site déployé (`yazzy-tv.web.app`), **aucune** chaîne ne démarre.
+
+Cause unique et structurelle :
+
+1. Les flux TV viennent de serveurs tiers qui **n'envoient pas d'en-tête CORS**.
+   Sans proxy, un navigateur **ne peut pas** les lire → 0 chaîne.
+2. Firebase Hosting en plan gratuit **ne peut pas exécuter de proxy** (Cloud
+   Functions = plan Blaze). La page lit donc les flux en direct : **échec garanti**
+   pour les sources sans CORS.
+3. Pire, le repli précédent abandonnait le proxy **pour toute la session** dès un
+   seul flux raté : toutes les chaînes suivantes tombaient en lecture directe.
+
+Corrections apportées :
+- **plusieurs adresses de proxy** (une par ligne, testées en parallèle, la
+  première joignable est utilisée) — aucune ne couvre 10 000 chaînes, mais
+  plusieurs se complètent ;
+- **jamais d'abandon du proxy** sur un échec isolé : on retente, puis on passe au
+  flux suivant ;
+- **proxy prioritaire** quand la page est en https et le flux en http
+  (contenu mixte) ;
+- diagnostic affiché : pastilles 🟢/🔴 par proxy, badge « Flux indisponible »
+  au lieu d'un lecteur muet.
+
+> Sans aucun proxy, la lecture directe ne peut fonctionner que pour les sources
+> qui autorisent le CORS — c'est une limite du navigateur, pas du code.
+
 ## ⏱️ Pourquoi une chaîne met du temps à démarrer (et ce qui a été corrigé)
 
 Diagnostic des causes réelles, dans l'ordre d'impact :
