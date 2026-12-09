@@ -1318,7 +1318,7 @@ Promise.all([
   state.matchs = (matchs && matchs.events) || [];
   state.content = content || {};
   state.localCheck = savedChecks;
-  if (geo && Array.isArray(geo.cm) && geo.cm.length) state.geoCm = new Set(geo.cm);
+  if (geo && geo.status === "measured" && Array.isArray(geo.cm) && geo.cm.length) state.geoCm = new Set(geo.cm);
   $("#footCount").textContent = state.channels.length.toLocaleString();
   // Chaque rendu est isolé : une erreur dans une fonction n'empêche pas les autres
   const safe = (label, fn) => { try { fn(); } catch (e) { console.warn(label, e); } };
