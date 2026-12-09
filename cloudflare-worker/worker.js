@@ -42,8 +42,6 @@ function upstreamHeaders(target, request) {
     "User-Agent": UA,
     "Accept": request.headers.get("Accept") || "*/*",
     "Accept-Encoding": "identity",
-    "Referer": target.origin + "/",
-    "Origin": target.origin,
   });
   const range = request.headers.get("Range");
   if (range) headers.set("Range", range);
