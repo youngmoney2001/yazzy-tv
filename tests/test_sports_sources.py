@@ -44,6 +44,18 @@ class SportsSourceChecks(unittest.TestCase):
                 request, None, 302, "Found", {}, "https://private.example/secret"
             )
 
+    def test_sources_have_stable_ids_and_official_https_pages(self):
+        data = json.loads(checker.INPUT.read_text(encoding="utf-8"))
+        ids = [source["id"] for source in data["free"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("crtv-sport", ids)
+        self.assertIn("fifa-plus", ids)
+        self.assertIn("uefa-tv", ids)
+        for source in data["free"]:
+            self.assertTrue(checker.valid_https(source["url"]))
+            self.assertFalse(source.get("playback_url"))
+            self.assertIs(source.get("relay_allowed"), False)
+
     def test_registry_has_no_unapproved_playback_urls(self):
         data = json.loads(checker.INPUT.read_text(encoding="utf-8"))
         for source in data.get("free", []):
