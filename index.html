@@ -137,12 +137,13 @@
     border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px;
     display: inline-block; margin-top: 6px; word-break: break-all;
   }
-  .proxy-panel input.proxy-input {
-    flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 10px;
+  .proxy-panel textarea.proxy-input {
+    flex: 1; min-width: 260px; padding: 10px 14px; border-radius: 10px;
     border: 1px solid var(--line); background: #0b1220; color: var(--white);
-    font-size: 13px; outline: none;
+    font-size: 12.5px; outline: none; resize: vertical; line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  .proxy-panel input.proxy-input:focus { border-color: var(--blue); }
+  .proxy-panel textarea.proxy-input:focus { border-color: var(--blue); }
   .proxy-panel .proxy-actions { display: flex; gap: 8px; }
   .proxy-msg { width: 100%; font-size: 12px; color: var(--gray); }
   .proxy-msg.ok { color: #22c55e; }
@@ -958,10 +959,11 @@
     <div id="proxyPanelDesc"></div>
     <div id="proxyPanelTargets"></div>
   </div>
-  <input class="proxy-input" id="proxyInput" placeholder="Adresse du proxy (ex : http://192.168.1.20:8000)" autocomplete="off" spellcheck="false">
+  <textarea class="proxy-input" id="proxyInput" rows="2"
+            placeholder="Une adresse de proxy par ligne&#10;ex : https://mon-proxy.exemple.workers.dev" autocomplete="off" spellcheck="false"></textarea>
   <div class="proxy-actions">
-    <button class="btn btn-primary" id="proxySave"><i class="fa-solid fa-check"></i> Utiliser</button>
-    <button class="btn btn-ghost" id="proxyClear" title="Revenir au proxy par défaut"><i class="fa-solid fa-rotate-left"></i></button>
+    <button class="btn btn-primary" id="proxySave"><i class="fa-solid fa-check"></i> Enregistrer</button>
+    <button class="btn btn-ghost" id="proxyClear" title="Tout effacer"><i class="fa-solid fa-rotate-left"></i></button>
   </div>
   <div class="proxy-msg" id="proxyMsg"></div>
 </section>
@@ -1123,41 +1125,93 @@ let favs = JSON.parse(localStorage.getItem(favKey) || "[]");
 //   2. sinon même origine — fonctionne avec server.py, Docker, Cloud Run…
 //   3. sinon (Firebase Hosting seul) lecture directe, avec repli automatique.
 const proxyKey = "yazzy_proxy";
+const proxyListKey = "yazzy_proxies"; // plusieurs adresses, testées en parallèle
 let directFallback = false; // le proxy vient d'échouer : on retente en direct
 let proxyOk = null;         // null = non vérifié, true = joignable, false = hors ligne
+let proxyStates = {};       // adresse -> true/false/null (sonde de chaque proxy)
 
 function isFirebaseHosting() {
   return /(^|\.)(web\.app|firebaseapp\.com)$/.test(location.hostname);
 }
-function proxyBase() {
-  return (localStorage.getItem(proxyKey) || "").trim().replace(/\/+$/, "");
+// Liste des proxys : la nouvelle clé multi-adresses, avec repli sur l'ancienne
+// valeur mono-adresse (compatibilité avec une configuration existante).
+function proxyList() {
+  let raw = "";
+  try { raw = localStorage.getItem(proxyListKey) || ""; } catch {}
+  if (!raw) {
+    const old = (localStorage.getItem(proxyKey) || "").trim();
+    raw = old || "";
+  }
+  return raw.split(/[\n,]+/).map(x => x.trim().replace(/\/+$/, ""))
+    .filter(x => /^https?:\/\/[^/]+/i.test(x))
+    .filter((x, i, a) => a.indexOf(x) === i);
 }
-function proxyUrl(target) {
-  return proxyBase() + "/stream/" + encodeURIComponent(target);
+function setProxyList(list) {
+  const clean = list.map(x => x.trim().replace(/\/+$/, ""))
+    .filter(x => /^https?:\/\/[^/]+/i.test(x))
+    .filter((x, i, a) => a.indexOf(x) === i);
+  localStorage.setItem(proxyListKey, clean.join("\n"));
+  if (!clean.length) localStorage.removeItem(proxyKey);
+}
+// Premier proxy sain (le serveur local d'abord s'il est configuré)
+function activeProxy() {
+  const list = proxyList();
+  if (!list.length) return "";
+  const ok = list.filter(b => proxyStates[b] !== false);
+  return (ok.length ? ok : list)[0];
+}
+function proxyBase() {
+  return activeProxy();
+}
+function proxyUrl(target, base) {
+  return (base || proxyBase()) + "/stream/" + encodeURIComponent(target);
 }
 function proxyEnabled() {
-  return !!proxyBase() || !isFirebaseHosting();
+  return proxyList().length > 0 || !isFirebaseHosting();
 }
 // Vérifie que le proxy répond bien (page « proxy partagé »/hébergeur sans fonction…)
+// Sonde un proxy : répond-il « yazzy-proxy: ok » sur /stream/__health ?
+async function probeOne(base) {
+  if (!base) {
+    // même origine (server.py / Docker)
+    try {
+      const res = await fetch("/stream/__health", { cache: "no-store" });
+      const txt = await res.text();
+      return res.ok && txt.includes("yazzy-proxy");
+    } catch {
+      return false;
+    }
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const res = await fetch(base + "/stream/__health", { signal: ctl.signal, cache: "no-store" });
+    const txt = await res.text();
+    return res.ok && txt.includes("yazzy-proxy");
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function probeProxy() {
   if (!proxyEnabled()) {
     proxyOk = false;
     return false;
   }
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 6000);
-  try {
-    const res = await fetch(proxyBase() + "/stream/__health", {
-      signal: ctl.signal,
-      cache: "no-store",
-    });
-    const txt = await res.text();
-    proxyOk = res.ok && txt.includes("yazzy-proxy");
-  } catch {
-    proxyOk = false;
-  } finally {
-    clearTimeout(timer);
+  const list = proxyList();
+  if (!list.length) {
+    // même origine uniquement
+    const ok = await probeOne("");
+    proxyStates = { "": ok };
+    proxyOk = ok;
+    return ok;
   }
+  const results = await Promise.all(list.map(b => probeOne(b)));
+  proxyStates = {};
+  list.forEach((b, i) => { proxyStates[b] = results[i]; });
+  proxyOk = results.some(Boolean);
   return proxyOk;
 }
 
@@ -1546,6 +1600,7 @@ let hls = null, msgTimer = null;
 let streamToken = 0;          // invalide les watchdogs d'un flux précédent
 let streamWatchdog = null;
 let autoplayWanted = true;    // l'utilisateur veut regarder → on force le démarrage
+const proxyRetry = {};        // tentatives proxy par chaîne (évite d'abandonner le proxy)
 
 function showMsg(text) {
   const m = $("#playerMsg");
@@ -1583,6 +1638,7 @@ function openChannel(idx) {
   modal.classList.add("open");
   renderEpg(c);
   directFallback = false; // nouvelle chaîne : on retente le proxy
+  delete proxyRetry[c.id];
   const order = orderedStreams(c);
   const first = order[0] ?? 0;
   // Tous les flux bloqués par le contenu mixte (http sur page https) : on le dit
@@ -1618,8 +1674,13 @@ function loadStream(c, streamIdx) {
   const url = c.streams[streamIdx];
   // Passage par le proxy quand il est disponible (CORS + User-Agent + même origine).
   // Sur Firebase Hosting sans proxy configuré, on lit directement la source.
-  const useProxy = proxyEnabled() && proxyOk !== false && !directFallback;
-  const src = useProxy ? proxyUrl(url) : url;
+  // Important : si le site est en https et le flux en http, le proxy est
+  // INDISPENSABLE (contenu mixte) — on l'utilise alors même si sa sonde a échoué.
+  const mixed = isMixedContent(url);
+  const useProxy = (proxyEnabled() && proxyOk !== false && !directFallback) || (mixed && proxyEnabled());
+  // Proxy : on privilégie celui qui a répondu à la sonde, sinon le premier de la liste
+  const base = activeProxy();
+  const src = useProxy ? proxyUrl(url, base) : url;
   setStreamMode(useProxy ? "proxy" : "direct");
   showMsg(useProxy
     ? `Lecture de ${c.name} (flux ${streamIdx + 1})`
@@ -1630,12 +1691,24 @@ function loadStream(c, streamIdx) {
     // Si la sonde a déclaré le proxy hors ligne, on ne perd pas de temps : on
     // passe directement au flux suivant.
     if (useProxy) {
-      directFallback = true;
-      setStreamMode("fallback");
-      showMsg(proxyOk === false
-        ? "Proxy hors ligne : lecture directe…"
-        : "Proxy indisponible : nouvelle tentative en lecture directe…");
-      setTimeout(() => loadStream(c, streamIdx), 400);
+      // Un flux peut échouer côté source : on retente UNE fois, puis on passe au
+      // flux suivant — sans abandonner le proxy pour toute la session (sinon toutes
+      // les chaînes suivantes tombaient en « lecture directe » bloquée par CORS).
+      proxyRetry[c.id] = (proxyRetry[c.id] || 0) + 1;
+      if (proxyRetry[c.id] < 2) {
+        showMsg("Flux indisponible via le proxy : nouvelle tentative…");
+        setTimeout(() => loadStream(c, streamIdx), 250);
+        return;
+      }
+      delete proxyRetry[c.id];
+      if (streamIdx + 1 < c.streams.length) {
+        showMsg(`Flux ${streamIdx + 1} indisponible : essai du flux suivant…`);
+        setTimeout(() => loadStream(c, streamIdx + 1), 0);
+        return;
+      }
+      showMsg("Aucun flux de cette chaîne n'a répondu (source hors ligne ou géobloquée).");
+      setStreamMode("error");
+      $("#playerOverlay").classList.remove("hidden");
       return;
     }
     if (streamIdx + 1 < c.streams.length) {
@@ -1652,6 +1725,8 @@ function loadStream(c, streamIdx) {
   // Watchdog : si rien ne démarre en 12 s, on ne reste pas bloqué à attendre
   streamWatchdog = setTimeout(() => {
     if (token !== streamToken) return;
+    // readyState >= 1 : des métadonnées/données sont arrivées, le flux vit, même
+    // si l'image n'est pas encore affichée (démarrage lent d'un direct).
     if (player.readyState === 0) {
       showMsg("Le flux met trop de temps à répondre : chaîne suivante…");
       onError();
@@ -1689,10 +1764,16 @@ function loadStream(c, streamIdx) {
       fragLoadingMaxRetry: 2,
       startLevel: -1,            // premier niveau dispo = image plus tôt
     });
+    let networkRetries = 0;
     hls.on(Hls.Events.ERROR, (evt, data) => {
       if (!data || !data.fatal) return;
-      // Erreur réseau passagère : un seul essai de reprise avant de changer de flux
-      if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (data.details || "").includes("LoadError")) {
+      // Erreur réseau passagère (CDN lent, redirection) : jusqu'à 2 reprises
+      // avant de conclure que le flux est mort. Les 404/403 ne sont PAS réessayés.
+      const detail = data.details || "";
+      const transient = data.type === Hls.ErrorTypes.NETWORK_ERROR &&
+        !/403|404|410/.test(String(data.response && data.response.code || ""));
+      if (transient && networkRetries < 2) {
+        networkRetries++;
         try { hls.startLoad(); return; } catch {}
       }
       onError();
@@ -1724,6 +1805,7 @@ function setStreamMode(mode) {
     proxy: ["live-badge proxy", '<i class="fa-solid fa-circle"></i> Flux via proxy'],
     direct: ["live-badge", '<i class="fa-solid fa-circle"></i> Flux direct'],
     fallback: ["live-badge local", '<i class="fa-solid fa-triangle-exclamation"></i> Lecture directe (proxy hors ligne)'],
+    error: ["live-badge local", '<i class="fa-solid fa-triangle-exclamation"></i> Flux indisponible'],
   };
   const [cls, html] = map[mode] || map.direct;
   el.className = cls;
@@ -1733,10 +1815,11 @@ function setStreamMode(mode) {
 /* ---------- PANNEAU MODE DIRECT ---------- */
 function renderProxyPanel() {
   if (!$("#proxyPanel")) return;
+  const list = proxyList();
   const base = proxyBase();
   const hosted = isFirebaseHosting();
   const active = proxyEnabled() && proxyOk !== false && !directFallback;
-  $("#proxyInput").value = base;
+  $("#proxyInput").value = list.join("\n");
   $("#proxyPanelTitle").textContent = active
     ? (base ? "Lecture directe — proxy externe actif" : "Lecture directe — proxy de ce serveur actif")
     : "Lecture directe — pas de proxy, flux lus depuis leur source";
@@ -1750,12 +1833,14 @@ function renderProxyPanel() {
           + "lancez server.py ou l'image Docker, puis collez son adresse ci-contre."
         : "Le proxy /stream/ n'a pas répondu (serveur arrêté ou adresse erronée). Vérifiez l'adresse du proxy "
           + "ci-contre : lancez « python3 server.py 8000 » ou « docker compose up » sur la machine qui doit servir de proxy.");
-  const chips = [];
-  if (base) chips.push(base + "/stream/…");
-  chips.push("python3 server.py 8000");
-  chips.push("docker compose up");
-  $("#proxyPanelTargets").innerHTML = chips.map(t => `<span class="proxy-url">${t}</span>`).join(" ");
-  $("#proxyClear").style.display = base ? "" : "none";
+  const chips = list.map(b => {
+    const st = proxyStates[b];
+    const dot = st === true ? "🟢" : st === false ? "🔴" : "⚪";
+    return `<span class="proxy-url">${dot} ${b}</span>`;
+  });
+  if (!chips.length) chips.push(`<span class="proxy-url">aucun proxy configuré</span>`);
+  $("#proxyPanelTargets").innerHTML = chips.join(" ");
+  $("#proxyClear").style.display = list.length ? "" : "none";
   $("#proxySave").classList.add("btn-primary");
   setStreamMode(active ? "proxy" : "direct");
   renderHeroBadge();
@@ -1770,36 +1855,37 @@ async function refreshProxyStatus() {
 }
 
 $("#proxySave").addEventListener("click", () => {
-  const raw = $("#proxyInput").value.trim().replace(/\/+$/, "");
-  if (!raw) {
-    localStorage.removeItem(proxyKey);
-    showProxyMsg("Proxy par défaut rétabli.", "ok");
-    directFallback = false;
-    renderProxyPanel();
+  const lines = $("#proxyInput").value.split(/\n+/).map(x => x.trim()).filter(Boolean);
+  const bad = lines.filter(x => !/^https?:\/\/[^/]+/i.test(x));
+  if (bad.length) {
+    showProxyMsg("Adresse(s) invalide(s) : " + bad.join(", ") + " — il faut http:// ou https://", "err");
     return;
   }
-  if (!/^https?:\/\/[^/]+/i.test(raw)) {
-    showProxyMsg("Adresse invalide : elle doit commencer par http:// ou https://", "err");
-    return;
-  }
-  localStorage.setItem(proxyKey, raw);
+  setProxyList(lines);
   directFallback = false;
-  showProxyMsg("Proxy enregistré : " + raw + "/stream/ — vérification…", "ok");
+  proxyStates = {};
+  showProxyMsg(lines.length
+    ? `${lines.length} proxy(s) enregistré(s) — test en cours…`
+    : "Aucun proxy : lecture directe.", "ok");
   refreshProxyStatus().then(() => {
+    const okCount = Object.values(proxyStates).filter(Boolean).length;
     showProxyMsg(
-      proxyOk
-        ? "Proxy joignable — les flux passeront par " + raw + "/stream/"
-        : "Proxy injoignable — les flux seront lus en direct (vérifiez l'adresse et que le serveur tourne).",
-      proxyOk ? "ok" : "err"
+      lines.length === 0
+        ? "Aucun proxy configuré : les flux sont lus en direct."
+        : okCount
+          ? `${okCount}/${lines.length} proxy(s) joignable(s) — les flux passeront par le premier disponible.`
+          : "Aucun proxy ne répond : vérifiez les adresses (le serveur doit tourner et être accessible en https depuis ce site).",
+      okCount || !lines.length ? "ok" : "err"
     );
     replayCurrent();
   });
 });
 $("#proxyClear").addEventListener("click", () => {
-  localStorage.removeItem(proxyKey);
+  setProxyList([]);
+  proxyStates = {};
   directFallback = false;
   $("#proxyInput").value = "";
-  showProxyMsg("Proxy par défaut rétabli.", "ok");
+  showProxyMsg("Proxys effacés — lecture directe.", "ok");
   refreshProxyStatus().then(replayCurrent);
 });
 function showProxyMsg(text, kind) {
