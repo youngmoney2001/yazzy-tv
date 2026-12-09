@@ -94,8 +94,6 @@ jobs:
           python3 - <<'PY'
           import json, os, shutil, subprocess, sys
 
-          FLOOR = 1400   # plancher absolu de la bibliothèque
-
           def count(path):
               try:
                   d = json.load(open(path, encoding="utf-8"))
@@ -105,29 +103,20 @@ jobs:
                   return len(d)
               return sum(len(v) for v in d.values() if isinstance(v, list)) or len(d)
 
-          def content_total():
-              d = json.load(open("content.json", encoding="utf-8"))
-              return sum(len(v) for v in d.values() if isinstance(v, list))
+          # Les catalogues sous licence peuvent être plus petits que les anciens
+          # dumps. Un plancher numérique réintroduirait des œuvres sans droits
+          # documentés : on valide désormais la structure et les droits déclarés.
+          protected = []
 
-          # data.json n'est plus protégé : build_data.py retire les chaînes dont
-          # AUCUN flux ne répond (c'est le but), il rétrécit donc volontairement.
-          protected = ["content.json", "movies.json", "commons.json", "peertube.json"]
-
-          # fast.json : les chaînes FAST (sport/cinéma/divertissement). Un fichier
-          # vide signale une panne de récupération : on restaure le précédent.
           if os.path.exists("fast.json"):
               fast_n = count("fast.json")
               if fast_n < 200:
                   print(f"::warning::fast.json trop pauvre ({fast_n}) : restauration")
                   subprocess.run(["git", "checkout", "HEAD", "--", "fast.json"], check=False)
-          # providers.json : FIFA+ / DAZN / SportyTV. S'il se vide (source muette),
-          # on garde la version publiée pour ne pas les faire disparaître du site.
           if os.path.exists("providers.json") and count("providers.json") < 1:
               print("::warning::providers.json vide : restauration de la version publiée")
               subprocess.run(["git", "checkout", "HEAD", "--", "providers.json"], check=False)
 
-          # Garde-fou spécifique aux chaînes : plancher large + contrôle de la
-          # qualité (aucune chaîne sans flux, aucune URL manifestement morte).
           try:
               chans = json.load(open("data.json", encoding="utf-8"))["channels"]
           except Exception:
@@ -141,53 +130,33 @@ jobs:
               print(f"::warning::{len(dead)} chaînes sans flux publiées : {dead[:5]}")
           else:
               print(f"  chaînes     {len(chans)} (toutes avec au moins un flux)")
-          best = json.load(open("state.json", encoding="utf-8")) if os.path.exists("state.json") else {}
-          problems = []
-
-          for f in protected:
-              new = count(f)
-              local = count(os.path.join(".baseline", f))
-              ref = max(local, best.get(f, -1))
-              if ref > 0 and 0 <= new < ref:
-                  problems.append(f"{f}: {ref} -> {new}")
-                  # on prend la source la plus riche : git HEAD ou .baseline
-                  if best.get(f, -1) >= local:
-                      subprocess.run(["git", "checkout", "HEAD", "--", f], check=False)
-                  if count(f) < ref:
-                      baseline = os.path.join(".baseline", f)
-                      if os.path.exists(baseline) and count(baseline) >= ref:
-                          shutil.copyfile(baseline, f)
-                  continue
-              if new > best.get(f, -1):
-                  best[f] = new
-
-          # plancher absolu : un catalogue trop petit est restauré depuis git
-          total = content_total()
-          if total < FLOOR:
-              print(f"::error::catalogue sous le plancher ({total} < {FLOOR}) -> restauration")
-              subprocess.run(["git", "checkout", "HEAD", "--", "content.json"], check=False)
-              total = content_total()
-              if total < FLOOR:
-                  sys.exit("Impossible de restaurer le catalogue")
-              best["content.json"] = total
 
           c = json.load(open("content.json", encoding="utf-8"))
-          bad = [m for v in c.values() if isinstance(v, list) for m in v if not m.get("url")]
-          if bad:
-              sys.exit(f"{len(bad)} entrées sans URL publiées")
+          categories = ("films", "series", "podcasts", "musique")
+          total = sum(len(c.get(k) or []) for k in categories)
+          if total == 0:
+              sys.exit("Catalogue vide : publication refusée.")
 
-          json.dump(best, open("state.json", "w", encoding="utf-8"), indent=2, sort_keys=True)
+          errors = []
+          for category in categories:
+              for item in c.get(category) or []:
+                  url = str(item.get("url") or "")
+                  if not url.startswith("https://"):
+                      errors.append(f"{category}/{item.get('title', '?')}: URL HTTPS absente")
+                  if item.get("playable") is False:
+                      errors.append(f"{category}/{item.get('title', '?')}: marqué non jouable")
+                  if category == "podcasts":
+                      if not item.get("rights"):
+                          errors.append(f"podcast/{item.get('title', '?')}: droits RSS non documentés")
+                  elif not item.get("license"):
+                      errors.append(f"{category}/{item.get('title', '?')}: licence absente")
 
-          if problems:
-              print("::warning::Fichiers restaurés (données plus pauvres) :")
-              for p in problems:
-                  print("  -", p)
-          for k, v in c.items():
-              if isinstance(v, list):
-                  print(f"  {k:10} {len(v)}")
-          print("TOTAL jouable :", total)
-          assert total >= FLOOR, "catalogue trop petit"
-          PY
+          if errors:
+              for err in errors[:30]:
+                  print("::error::" + err)
+              sys.exit(f"{len(errors)} contenus ne satisfont pas les contrôles URL/droits.")
+
+          print("Catalogue contrôlé :", total, "contenus ; licences et droits RSS documentés.")
 
       - name: Commit des données
         run: |
