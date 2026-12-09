@@ -19,7 +19,8 @@ class SportsSourceChecks(unittest.TestCase):
             def __exit__(self, *args): pass
             def read(self, size): return b"#EXTM3U\n#EXT-X-VERSION:3"
             def geturl(self): return "https://cdn.example/live.m3u8"
-        with patch.object(checker.urllib.request, "urlopen", return_value=Response()):
+        with patch.object(checker.urllib.request, "build_opener") as build_opener:
+            build_opener.return_value.open.return_value = Response()
             result = checker.probe(
                 "https://cdn.example/live.m3u8",
                 expect_stream=True,
