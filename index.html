@@ -1087,11 +1087,12 @@
     <button class="lib-tab" data-lib="series"><i class="fa-solid fa-tv"></i> Séries</button>
     <button class="lib-tab" data-lib="podcasts"><i class="fa-solid fa-podcast"></i> Podcasts</button>
     <button class="lib-tab" data-lib="musique"><i class="fa-solid fa-music"></i> Musique</button>
+    <button class="lib-tab" data-lib="plateformes"><i class="fa-solid fa-globe"></i> Plateformes</button>
   </div>
   <div class="lib-search-wrap">
     <i class="fa-solid fa-magnifying-glass lib-search-icon"></i>
     <input type="text" id="libSearch" class="lib-search-input"
-           placeholder="Rechercher dans toute la bibliothèque (films, séries, podcasts, musique)…"
+           placeholder="Rechercher films, séries, podcasts, musique et plateformes gratuites…"
            autocomplete="off">
     <button class="lib-search-clear" id="libSearchClear" title="Effacer"><i class="fa-solid fa-xmark"></i></button>
   </div>
@@ -2569,7 +2570,7 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 /* ================= BIBLIOTHÈQUE — TOUT 100 % GRATUIT ================= */
-let library = { films: [], series: [], podcasts: [], musique: [] };
+let library = { films: [], series: [], podcasts: [], musique: [], plateformes: [] };
 let libTab = "films";
 let libSearch = "";
 const libCardMap = new Map(); // uid -> { item, cat }
@@ -2578,7 +2579,7 @@ let session = { movie: null, code: null, host: false, members: {} };
 let fb = { ready: false, app: null, db: null, docRef: null, unsub: null };
 
 const LIB_CAT_LABEL = {
-  films: "Film", series: "Série", podcasts: "Podcast", musique: "Musique",
+  films: "Film", series: "Série", podcasts: "Podcast", musique: "Musique", plateformes: "Plateforme gratuite",
 };
 
 function initLibrary() {
@@ -2589,6 +2590,8 @@ function initLibrary() {
     series: playableOnly(state.content.series),
     podcasts: playableOnly(state.content.podcasts),
     musique: playableOnly(state.content.musique),
+    // Les plateformes partenaires ouvrent leur catalogue officiel ; aucun flux tiers n'est extrait ni relayé.
+    plateformes: (state.content.plateformes || []).filter(p => p && p.url && p.external === true),
   };
   const tabs = document.querySelectorAll("#libTabs .lib-tab");
   tabs.forEach(t => t.addEventListener("click", () => {
@@ -2622,6 +2625,8 @@ function libMeta(m) {
   if (m.episodes) parts.push(m.episodes + " ép.");
   if (m.studio) parts.push(escapeHtml(m.studio));
   if (m.author) parts.push(escapeHtml(m.author));
+  if (m.access) parts.push(escapeHtml(m.access));
+  if (m.region) parts.push(escapeHtml(m.region));
   return parts.join(" · ");
 }
 
@@ -2655,7 +2660,7 @@ function searchLibrary(q) {
   for (const cat of Object.keys(library)) {
     for (const m of library[cat]) {
       const hay = [m.title, m.description, m.author, m.studio,
-                   m.year, m.source, LIB_CAT_LABEL[cat]]
+                   m.year, m.source, m.region, m.access, LIB_CAT_LABEL[cat]]
         .filter(Boolean).join(" ").toLowerCase();
       if (hay.includes(q)) {
         results.push({ item: m, cat });
@@ -2702,14 +2707,15 @@ function buildCard(m, cat) {
     : "";
   const isAudio = cat === "musique" || cat === "podcasts";
   // Toute carte affichée est jouable : un seul bouton, pas de fiche morte.
-  const action = `<button class="lib-play" data-uid="${uid}"><i class="fa-solid fa-${isAudio ? 'headphones' : 'play'}"></i> ${isAudio ? "Écouter" : "Voir"}</button>`;
+  const action = `<button class="lib-play" data-uid="${uid}"><i class="fa-solid fa-${m.external ? 'arrow-up-right-from-square' : isAudio ? 'headphones' : 'play'}"></i> ${m.external ? "Ouvrir le catalogue" : isAudio ? "Écouter" : "Voir"}</button>`;
   return `<div class="movie-card" data-uid="${uid}">
-    <span class="movie-badge"><i class="fa-solid fa-circle"></i> Gratuit</span>
+    <span class="movie-badge"><i class="fa-solid fa-circle"></i> ${m.external ? "Partenaire officiel" : "Gratuit"}</span>
     <div class="movie-poster">${poster}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : 'film'}"></i></div></div>
     <div class="movie-body">
       <div class="movie-title" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</div>
       <div class="movie-meta">${libMeta(m)}</div>
       <span class="lib-cat-tag">${LIB_CAT_LABEL[cat]}</span>
+      ${m.external && m.description ? `<div class="movie-meta">${escapeHtml(m.description)}</div>` : ""}
       ${action}
     </div>
   </div>`;
@@ -2737,6 +2743,7 @@ const TRENDS_ROWS = [
   { cat: "nouveautes",  ico: "fa-sparkles", label: "Nouveautés",          sort: "year", mixed: true },
   { cat: "podcasts",    ico: "fa-podcast",  label: "Podcasts à écouter",  sort: "default" },
   { cat: "musique",     ico: "fa-music",    label: "Musique à découvrir", sort: "default" },
+  { cat: "plateformes", ico: "fa-globe",    label: "Catalogues gratuits partenaires", sort: "default" },
 ];
 
 function trendMeta(m, cat) {
@@ -2755,8 +2762,10 @@ function buildTrendCard(m, cat) {
   const poster = m.poster
     ? `<img src="${m.poster}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
     : "";
-  const playIcon = (cat === "musique" || cat === "podcasts")
-    ? '<i class="fa-solid fa-headphones"></i>' : '<i class="fa-solid fa-play"></i>';
+  const playIcon = m.external
+    ? '<i class="fa-solid fa-arrow-up-right-from-square"></i>'
+    : (cat === "musique" || cat === "podcasts")
+      ? '<i class="fa-solid fa-headphones"></i>' : '<i class="fa-solid fa-play"></i>';
   const tcPlay = `<div class="tc-play" data-uid="${uid}">${playIcon}</div>`;
   return `<div class="trend-card" data-uid="${uid}">
     <div class="tc-poster">${poster}<div class="no-poster" style="${m.poster ? "display:none" : "display:flex"}"><i class="fa-solid fa-${cat === 'musique' ? 'music' : 'film'}"></i></div></div>
@@ -2850,12 +2859,16 @@ function renderTrends() {
 /* ---------- Lecture / ouverture d'un contenu ---------- */
 function openContentObj(m, cat) {
   if (!m) return;
+  if (m.external === true && m.url) {
+    // Les nouveautés sont consultées sur le site officiel du diffuseur.
+    window.open(m.url, "_blank", "noopener,noreferrer");
+    return;
+  }
   if (!m.url) {
-    // Sécurité : aucune fiche sans lecture possible n'est ouverte
     showMsg(`« ${m.title} » n'a pas de flux disponible.`);
     return;
   }
-  libTab = cat; // contexte de lecture (audio/vidéo, podcast…)
+  libTab = cat;
   openSession(m);
 }
 function openContent(idx) {

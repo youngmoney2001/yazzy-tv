@@ -681,6 +681,91 @@ def build_matches_sportsdb():
     return out
 
 
+# ============================================================ PLATEFORMES VOD GRATUITES (catalogues officiels)
+def build_free_platforms():
+    """Référencer des catalogues officiels ; ne jamais extraire leurs flux protégés."""
+    return [
+        {
+            "id": "platform-tf1plus",
+            "title": "TF1+",
+            "description": "Films, séries, téléfilms et divertissements gratuits avec publicité. Service annoncé officiellement disponible au Cameroun ; catalogue selon les droits locaux.",
+            "poster": "https://www.tf1.fr/favicon.ico",
+            "url": "https://www.tf1.fr/",
+            "external": True,
+            "playable": True,
+            "source": "TF1 — plateforme officielle",
+            "region": "Cameroun confirmé par TF1",
+            "access": "Gratuit avec publicité ; offre Premium facultative",
+            "updated": "Catalogue en ligne, nouveautés chez le diffuseur",
+        },
+        {
+            "id": "platform-afrimambo",
+            "title": "AfriMambo",
+            "description": "Films et séries africains gratuits, avec nouveautés, catégories par pays et contenus du Cameroun. La lecture reste chez le diffuseur ou le détenteur de la vidéo.",
+            "poster": "https://afrimambo.com/favicon.ico",
+            "url": "https://afrimambo.com/",
+            "external": True,
+            "playable": True,
+            "source": "AfriMambo — catalogue officiel",
+            "region": "Catalogue Afrique ; titres camerounais référencés",
+            "access": "Gratuit ; compte facultatif",
+            "updated": "Rubrique Just added",
+        },
+        {
+            "id": "platform-avo",
+            "title": "AVO TV",
+            "description": "Plateforme gratuite panafricaine avec chaînes, films locaux et contenus à la demande. L'inscription gratuite est demandée pour accéder aux films.",
+            "poster": "https://www.avo.tv/favicon.ico",
+            "url": "https://player.avo.tv/",
+            "external": True,
+            "playable": True,
+            "source": "AVO TV — lecteur officiel",
+            "region": "Afrique subsaharienne annoncée",
+            "access": "Gratuit ; inscription requise pour les films",
+            "updated": "Catalogue du diffuseur",
+        },
+        {
+            "id": "platform-abiplay",
+            "title": "AbiPlay",
+            "description": "Films et séries gratuits financés par la publicité. Disponibilité et titres consultables sur le service officiel.",
+            "poster": "https://www.abiplay.com/favicon.ico",
+            "url": "https://www.abiplay.com/",
+            "external": True,
+            "playable": True,
+            "source": "AbiPlay — plateforme officielle",
+            "region": "À confirmer depuis le Cameroun",
+            "access": "Gratuit avec publicité",
+            "updated": "Catalogue du diffuseur",
+        },
+        {
+            "id": "platform-tv5mondeplus",
+            "title": "TV5MONDE+",
+            "description": "Films, séries, documentaires et animation francophones gratuits. Certains programmes sont financés par la publicité ; disponibilité selon les territoires.",
+            "poster": "https://www.tv5mondeplus.com/favicon.ico",
+            "url": "https://www.tv5mondeplus.com/",
+            "external": True,
+            "playable": True,
+            "source": "TV5MONDE+ — plateforme officielle",
+            "region": "Catalogue selon droits territoriaux",
+            "access": "Gratuit ; publicité selon programme",
+            "updated": "Catalogue du diffuseur",
+        },
+        {
+            "id": "platform-cafrica",
+            "title": "cAfrica",
+            "description": "Films africains, séries et divertissement gratuits avec publicité ; une offre Plus facultative existe.",
+            "poster": "https://cafrica.tv/favicon.ico",
+            "url": "https://cafrica.tv/",
+            "external": True,
+            "playable": True,
+            "source": "cAfrica — plateforme officielle",
+            "region": "Disponibilité au Cameroun à vérifier",
+            "access": "Offre gratuite avec publicité ; option Plus",
+            "updated": "Nouveautés annoncées chaque mois",
+        },
+    ]
+
+
 # ============================================================ MAIN
 def main():
     content = {}
@@ -688,6 +773,7 @@ def main():
     content["series"] = build_series()
     content["podcasts"] = build_podcasts()
     content["musique"] = build_music()
+    content["plateformes"] = build_free_platforms()
     # Animés / mangas (AniList/Jikan/Kitsu) et matchs TheSportsDB sont RETIRÉS :
     # ces sources ne fournissent aucune URL de lecture (métadonnées seules),
     # donc des fiches mortes. Tout ce qui est publié doit être jouable.
@@ -706,11 +792,10 @@ def main():
     content["generated"] = {
         "updated": time.strftime("%Y-%m-%d %H:%M"),
         "sources": ["Internet Archive (licences ouvertes)", "Wikimedia Commons (licences ouvertes)",
-                    "PeerTube (licences ouvertes)", "iTunes Search API (écoute gratuite via RSS)"],
+                    "PeerTube (licences ouvertes)", "iTunes Search API (écoute gratuite via RSS)",
+                    "Catalogues partenaires officiels (ouverture externe, sans extraction de flux)"],
         "total_items": total,
-        "note": "Uniquement du contenu JOUABLE dans le navigateur : chaque entrée a une "
-                "URL de lecture. Animés/mangas (métadonnées sans flux) et matchs sans "
-                "diffuseur gratuit ne sont pas publiés.",
+        "note": "Films, séries, podcasts et musique publiés ici disposent d'une URL de lecture et des droits documentés. Les plateformes partenaires ouvrent leurs catalogues officiels ; leurs contenus restent soumis aux droits et à la disponibilité territoriale.",
     }
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(content, f, ensure_ascii=False, indent=2)

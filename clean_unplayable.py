@@ -8,6 +8,8 @@ Ce script retire des fichiers de données tout ce qui n'a pas de flux :
 - content.json
     * films / series / podcasts / musique : conservés seulement s'ils ont une
       URL de lecture (`playable` + `url`)
+    * plateformes : conservées comme liens vers leurs catalogues officiels,
+      sans extraction de flux tiers
     * anime / manga : SUPPRIMÉS — AniList/Jikan/Kitsu ne fournissent que des
       métadonnées (aucun épisode, aucune planche lisible) : fiches mortes
     * matchs_sportsdb : SUPPRIMÉ — TheSportsDB ne donne que les affiches
@@ -64,15 +66,17 @@ def clean_content():
     REPORT.append(f"content.json · matchs    {before:4} →    0 (supprimé)")
 
     total = sum(len(c.get(k) or []) for k in ("films", "series", "podcasts", "musique"))
+    platforms = [p for p in (c.get("plateformes") or [])
+                 if p.get("external") is True and str(p.get("url") or "").startswith("https://")]
+    c["plateformes"] = platforms
     gen = c.get("generated") or {}
     gen.update({
         "updated": time.strftime("%Y-%m-%d %H:%M"),
         "sources": ["Internet Archive", "Wikimedia Commons", "PeerTube",
-                    "iTunes Search API"],
+                    "iTunes Search API", "Catalogues officiels partenaires"],
         "total_items": total,
-        "note": "Uniquement du contenu JOUABLE dans le navigateur : chaque entrée a "
-                "une URL de lecture. Animés/mangas (métadonnées sans flux) et matchs "
-                "sans diffuseur gratuit ont été retirés.",
+        "platform_count": len(platforms),
+        "note": "Les films, séries, podcasts et musiques publiés disposent d'une lecture documentée. Les plateformes partenaires ouvrent leurs catalogues officiels ; leurs droits et leur disponibilité dépendent des diffuseurs.",
     })
     c["generated"] = gen
     save("content.json", c)
