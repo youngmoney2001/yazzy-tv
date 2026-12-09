@@ -1473,6 +1473,23 @@ function updateChips() {
     c.classList.toggle("active", c.dataset.cat === state.cat));
 }
 
+// Cloudflare Workers (le proxy du projet) ne joint que ces ports : un flux sur
+// :1929 (CRTV News…), :8000 ou :5443 ne peut pas être lu, ni par le proxy ni
+// directement (CORS). Mieux vaut le dire que laisser tourner un lecteur vide.
+const PROXY_PORTS = new Set([null, 80, 8080, 8880, 2052, 2082, 2086, 2095,
+                             443, 8443, 2053, 2083, 2087, 2096]);
+function portReachable(u) {
+  try {
+    const m = String(u).match(/^https?:\/\/([^/:?#]+)(?::(\d+))?/i);
+    if (!m) return false;
+    return PROXY_PORTS.has(m[2] ? Number(m[2]) : null);
+  } catch { return false; }
+}
+function noReachableStream(c) {
+  const st = (c.streams || []).filter(Boolean);
+  return st.length > 0 && !st.some(portReachable);
+}
+
 // Chaîne qui n'a QUE des flux http:// : sur un site en https, le navigateur
 // bloque le contenu mixte. Le proxy peut les rattraper, mais elles sont moins
 // fiables → elles passent en bas de la liste, quels que soient les filtres.
@@ -1669,12 +1686,13 @@ let streamWatchdog = null;
 let autoplayWanted = true;    // l'utilisateur veut regarder → on force le démarrage
 const proxyRetry = {};        // tentatives proxy par chaîne (évite d'abandonner le proxy)
 
-function showMsg(text) {
+function showMsg(text, ms) {
   const m = $("#playerMsg");
   m.textContent = text;
   m.classList.add("show");
   clearTimeout(msgTimer);
-  msgTimer = setTimeout(() => m.classList.remove("show"), 3500);
+  // durée personnalisable : un message d'indisponibilité doit rester lisible
+  msgTimer = setTimeout(() => m.classList.remove("show"), ms || 3500);
 }
 
 function openChannelById(cid) {
@@ -1710,7 +1728,10 @@ function openChannel(idx) {
   const first = order[0] ?? 0;
   // Tous les flux bloqués par le contenu mixte (http sur page https) : on le dit
   // tout de suite au lieu de laisser tourner un lecteur qui ne démarrera jamais.
-  if ((!proxyEnabled() || proxyOk === false) && isMixedContent(c.streams[first])) {
+  if (noReachableStream(c)) {
+    showMsg(`${c.name} : ses adresses utilisent un port que le proxy ne peut pas joindre `
+      + `(la source la publie hors des ports standards). Chaîne indisponible ici.`, 7000);
+  } else if ((!proxyEnabled() || proxyOk === false) && isMixedContent(c.streams[first])) {
     showMsg("Ces flux sont en http:// : un site en https ne peut pas les lire. Configurez un proxy (panneau « Lecture directe ») pour les regarder.");
   }
   loadStream(c, first);
