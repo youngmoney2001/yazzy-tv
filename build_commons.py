@@ -80,7 +80,7 @@ def file_info(title):
             "poster": None,
             "url": direct,
             "playable": True,
-            "source": "Wikimedia Commons (domaine public)",
+            "source": "Wikimedia Commons (licence ouverte vérifiée)",
         }
     return None
 
