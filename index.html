@@ -1828,17 +1828,23 @@ function renderProxyPanel() {
         ? "Les flux TV passent par le proxy que vous avez configuré (CORS et User-Agent contournés)."
         : "Les flux TV passent par le proxy /stream/ de ce serveur (server.py ou Docker) — CORS contourné, lecture fiable.")
     : (hosted && !base
-        ? "Firebase Hosting sans plan Blaze : aucune fonction proxy n'est déployée, les flux sont lus en direct "
-          + "depuis leur source (certains peuvent être bloqués par CORS ou géoblocage). Pour un proxy gratuit, "
-          + "lancez server.py ou l'image Docker, puis collez son adresse ci-contre."
-        : "Le proxy /stream/ n'a pas répondu (serveur arrêté ou adresse erronée). Vérifiez l'adresse du proxy "
-          + "ci-contre : lancez « python3 server.py 8000 » ou « docker compose up » sur la machine qui doit servir de proxy.");
+        ? "Aucun proxy configuré : sans proxy, le navigateur bloque la plupart des flux TV (CORS). "
+          + "Solution gratuite en 5 min : copiez le fichier cloudflare-worker/worker.js du dépôt sur "
+          + "dash.cloudflare.com (Workers & Pages → Create → Worker), déployez, puis collez l'URL "
+          + "https://….workers.dev ci-contre."
+        : "Le(s) proxy(s) ci-contre n'ont pas répondu. Vérifiez que le serveur tourne et qu'il est joignable "
+          + "en https depuis ce site (server.py en local n'est PAS accessible depuis un site https).");
   const chips = list.map(b => {
     const st = proxyStates[b];
     const dot = st === true ? "🟢" : st === false ? "🔴" : "⚪";
     return `<span class="proxy-url">${dot} ${b}</span>`;
   });
-  if (!chips.length) chips.push(`<span class="proxy-url">aucun proxy configuré</span>`);
+  if (!chips.length) {
+    chips.push(`<span class="proxy-url">aucun proxy configuré</span>`);
+  }
+  chips.push('<a class="proxy-url" style="color:#93c5fd;text-decoration:none" '
+    + 'href="https://github.com/youngmoney2001/yazzy-tv/tree/main/cloudflare-worker" target="_blank" rel="noopener">'
+    + 'code du proxy Cloudflare (gratuit)</a>');
   $("#proxyPanelTargets").innerHTML = chips.join(" ");
   $("#proxyClear").style.display = list.length ? "" : "none";
   $("#proxySave").classList.add("btn-primary");

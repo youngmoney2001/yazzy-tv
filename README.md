@@ -204,6 +204,14 @@ Corrections apportées :
 > Sans aucun proxy, la lecture directe ne peut fonctionner que pour les sources
 > qui autorisent le CORS — c'est une limite du navigateur, pas du code.
 
+### ✅ Solution gratuite : proxy Cloudflare Workers (5 min, sans carte)
+
+Le dossier [`cloudflare-worker/`](./cloudflare-worker) contient un Worker prêt à
+coller qui fait exactement le travail de `server.py` (CORS, User-Agent navigateur,
+réécriture des playlists HLS). Voir [`LISEZ-MOI.md`](./cloudflare-worker/LISEZ-MOI.md)
+pour la procédure pas à pas.
+
+
 ## ⏱️ Pourquoi une chaîne met du temps à démarrer (et ce qui a été corrigé)
 
 Diagnostic des causes réelles, dans l'ordre d'impact :
