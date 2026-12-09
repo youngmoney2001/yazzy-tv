@@ -62,17 +62,26 @@ def file_info(title):
             return None
         em = ii.get("extmetadata", {})
         desc = clean(em.get("ImageDescription", {}).get("value", ""))
-        lic = clean(em.get("LicenseShortName", {}).get("value", "")) or "domaine public"
+        lic = clean(em.get("LicenseShortName", {}).get("value", ""))
+        license_url = clean(em.get("LicenseUrl", {}).get("value", "")).lower()
+        allowed = ("creativecommons.org/publicdomain/zero/1.0",
+                   "creativecommons.org/publicdomain/mark/1.0",
+                   "creativecommons.org/licenses/by/",
+                   "creativecommons.org/licenses/by-sa/",
+                   "creativecommons.org/licenses/by-nd/")
+        if not any(marker in license_url for marker in allowed):
+            return None
         title_clean = clean(re.sub(r"^File:", "", title)).rsplit(".", 1)[0]
         return {
             "id": title.replace(" ", "_"),
             "title": title_clean,
             "description": desc[:200],
             "license": lic,
+            "licenseUrl": license_url,
             "poster": None,
             "url": direct,
             "playable": True,
-            "source": "Wikimedia Commons (domaine public)",
+            "source": "Wikimedia Commons (licence ouverte vérifiée)",
         }
     return None
 

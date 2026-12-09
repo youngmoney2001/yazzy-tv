@@ -941,6 +941,7 @@
     <div class="topnav-inner">
       <a class="topnav-link active" href="#top" data-sec="top"><i class="fa-solid fa-tower-broadcast"></i> À la une</a>
       <a class="topnav-link" href="#matchs" data-sec="matchs"><i class="fa-solid fa-futball"></i> Matchs</a>
+      <a class="topnav-link" href="#sports-hub" data-sec="sports-hub"><i class="fa-solid fa-medal"></i> Sport gratuit</a>
       <a class="topnav-link" href="#programmes" data-sec="programmes"><i class="fa-solid fa-fire"></i> Programmes</a>
       <a class="topnav-link" href="#trends" data-sec="trends"><i class="fa-solid fa-chart-line"></i> Tendances</a>
       <a class="topnav-link" href="#chaines" data-sec="chaines"><i class="fa-solid fa-tv"></i> Chaînes</a>
@@ -1004,6 +1005,22 @@
     <span class="matchs-date" id="matchsDate"></span>
   </div>
   <div class="match-grid" id="matchGrid"></div>
+</section>
+
+<!-- ============ HUB SPORTIF OFFICIEL ============ -->
+<section class="matchs-section" id="sports-hub">
+  <div class="section-title"><i class="fa-solid fa-medal fire"></i> Football et sport — plateformes officielles gratuites</div>
+  <p style="color:var(--gray);max-width:900px;line-height:1.6">
+    Accès aux contenus gratuits publiés par les ayants droit. Les directs et les compétitions disponibles
+    dépendent des droits de diffusion de chaque pays. Aucun lien pirate ni proxy de contournement.
+  </p>
+  <div class="match-grid" id="sportsSourcesGrid"></div>
+  <p style="color:var(--gray);font-size:13px;line-height:1.6">
+    <b>Ligue des champions UEFA :</b> Yazzy TV ne garantit pas qu'un match soit gratuit au Cameroun.
+    Consultez la page officielle UEFA pour vérifier le diffuseur autorisé de votre territoire et de votre compétition.
+    Les résumés et contenus à la demande peuvent être gratuits même lorsque le direct ne l'est pas.
+    <a href="https://www.uefa.com/uefachampionsleague/" target="_blank" rel="noopener">Site officiel UEFA</a>.
+  </p>
 </section>
 
 <!-- ============ À LA UNE : PROGRAMMES CHAUDS ============ -->
@@ -1301,7 +1318,7 @@ Promise.all([
   state.matchs = (matchs && matchs.events) || [];
   state.content = content || {};
   state.localCheck = savedChecks;
-  if (geo && Array.isArray(geo.cm) && geo.cm.length) state.geoCm = new Set(geo.cm);
+  if (geo && geo.status === "measured" && Array.isArray(geo.cm) && geo.cm.length) state.geoCm = new Set(geo.cm);
   $("#footCount").textContent = state.channels.length.toLocaleString();
   // Chaque rendu est isolé : une erreur dans une fonction n'empêche pas les autres
   const safe = (label, fn) => { try { fn(); } catch (e) { console.warn(label, e); } };
@@ -3114,6 +3131,24 @@ navLinks.forEach(l => l.addEventListener("click", (e) => {
 initLibrary();
 initFirebase();
 refreshProxyStatus();
+
+/* ---------- Répertoire sportif officiel ---------- */
+fetch("sports_sources.json")
+  .then(r => { if (!r.ok) throw new Error("Répertoire sportif indisponible"); return r.json(); })
+  .then(data => {
+    const grid = document.getElementById("sportsSourcesGrid");
+    if (!grid) return;
+    const entries = (data.free || []).filter(x => x.name && /^https:\/\//.test(x.url || ""));
+    grid.innerHTML = entries.map(x => `
+      <article class="match-card" style="cursor:default">
+        <div class="match-comp">${escapeHtml(x.name)}</div>
+        <p style="color:var(--gray);line-height:1.5">${escapeHtml(x.description || "")}</p>
+        <p style="font-size:12px;color:var(--gray)">${escapeHtml(x.availability || "")}</p>
+        <a class="btn btn-primary" href="${escapeHtml(x.url)}" target="_blank" rel="noopener noreferrer">Ouvrir le site officiel ↗</a>
+      </article>`).join("");
+  })
+  .catch(err => console.warn("Sports officiels :", err));
+
 </script>
 <!-- ============ MODAL SESSION STREAMING ============ -->
 <div class="session-modal" id="sessionModal">

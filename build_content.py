@@ -55,6 +55,67 @@ def clean_desc(value):
     return re.sub(r"\s+", " ", value).strip()
 
 
+# Licence explicite exigée : un dépôt public n'est pas automatiquement du domaine public.
+OPEN_LICENSE_MARKERS = (
+    "creativecommons.org/publicdomain/zero/1.0",
+    "creativecommons.org/publicdomain/mark/1.0",
+    "creativecommons.org/licenses/by/",
+    "creativecommons.org/licenses/by-sa/",
+    "creativecommons.org/licenses/by-nd/",
+)
+
+
+def archive_license(md):
+    """Retourne la licence déclarée par Internet Archive, sinon None."""
+    url = str(md.get("licenseurl") or "").strip().lower()
+    rights = str(md.get("rights") or "").strip().lower()
+    if any(marker in url for marker in OPEN_LICENSE_MARKERS):
+        return md.get("licenseurl")
+    if any(term in rights for term in ("public domain", "domaine public")):
+        return md.get("rights")
+    return None
+
+
+def archive_video_file(files):
+    """Choisit un fichier vidéo navigateur sans confondre octets et durée."""
+    candidates = []
+    for f in files or []:
+        name = str(f.get("name") or "")
+        low = name.lower()
+        fmt = str(f.get("format") or "").lower()
+        if not low.endswith((".mp4", ".m4v", ".webm")):
+            continue
+        if any(x in low for x in ("thumb", "sample", "preview", "_512kb")):
+            continue
+        if low.endswith((".mp4", ".m4v")):
+            rank = 0 if any(x in fmt for x in ("h.264", "mpeg4", "mpeg-4", "mp4")) else 2
+        else:
+            rank = 1 if any(x in fmt for x in ("vp9", "webm", "vp8")) else 3
+        try:
+            size = int(f.get("size") or f.get("length") or 0)
+        except (TypeError, ValueError):
+            size = 0
+        candidates.append((rank, -size, name))
+    return min(candidates)[2] if candidates else None
+
+
+def archive_runtime_seconds(md):
+    """Lit une durée déclarée, sans jamais interpréter la taille en octets."""
+    raw = md.get("runtime")
+    if raw is None:
+        return None
+    try:
+        if isinstance(raw, (int, float)):
+            return float(raw)
+        parts = [float(x) for x in str(raw).strip().split(":")]
+        total = 0.0
+        for part in parts:
+            total = total * 60 + part
+        return total
+    except (TypeError, ValueError):
+        return None
+
+
 # ============================================================ FILMS (2 dépôts)
 def load_films():
     out = []
@@ -64,8 +125,8 @@ def load_films():
         with open("movies.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
-            if not m.get("videoUrl"):
-                continue  # pas de flux → jamais affiché
+            if not m.get("videoUrl") or not m.get("license"):
+                continue  # flux + licence explicite exigés
             out.append({
                 "id": m["id"],
                 "title": m["title"],
@@ -75,8 +136,10 @@ def load_films():
                 "poster": m.get("poster"),
                 "url": m["videoUrl"],
                 "playable": True,
-                "source": "Internet Archive (domaine public)",
+                "license": m.get("license"),
+                "source": "Internet Archive (licence ouverte vérifiée)",
             })
+            seen.add(m["title"].lower())
     except Exception as e:
         print(f"  ! films archive : {e}")
     # Dépôt 2 : Wikimedia Commons (commons.json)
@@ -84,7 +147,7 @@ def load_films():
         with open("commons.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
-            if m["title"].lower() in seen:
+            if not m.get("license") or m["title"].lower() in seen:
                 continue
             seen.add(m["title"].lower())
             out.append({
@@ -96,7 +159,8 @@ def load_films():
                 "poster": m.get("poster"),
                 "url": m["url"],
                 "playable": True,
-                "source": "Wikimedia Commons (domaine public)",
+                "license": m.get("license"),
+                "source": "Wikimedia Commons (licence vérifiée)",
             })
     except Exception as e:
         print(f"  ! films commons : {e}")
@@ -105,7 +169,7 @@ def load_films():
         with open("peertube.json", encoding="utf-8") as f:
             data = json.load(f)
         for m in data.get("movies", []):
-            if m["title"].lower() in seen:
+            if not m.get("license") or m["title"].lower() in seen:
                 continue
             seen.add(m["title"].lower())
             out.append({
@@ -117,7 +181,8 @@ def load_films():
                 "poster": m.get("poster"),
                 "url": m["url"],
                 "playable": True,
-                "source": "PeerTube (dépôt libre)",
+                "license": m.get("license"),
+                "source": "PeerTube (licence ouverte vérifiée)",
             })
     except Exception as e:
         print(f"  ! films peertube : {e}")
@@ -136,8 +201,8 @@ def load_films():
             continue
         added = 0
         for m in data.get("movies", []):
-            if not m.get("url"):
-                continue  # jamais de fiche sans flux
+            if not m.get("url") or not m.get("license"):
+                continue  # flux + licence explicite exigés
             if m["title"].lower() in seen:
                 continue
             seen.add(m["title"].lower())
@@ -151,6 +216,7 @@ def load_films():
                 # https obligatoire : sinon le navigateur bloque le flux (contenu mixte)
                 "url": str(m["url"]).replace("http://", "https://", 1),
                 "playable": True,
+                "license": m.get("license"),
                 "source": src_label,
             })
             added += 1
@@ -164,20 +230,20 @@ def load_films():
 def search_archive_series():
     """Recherche les séries/collections TV jouables sur Internet Archive."""
     queries = [
-        'mediatype:movies AND subject:television AND downloads:[100 TO *]',
-        'mediatype:movies AND collection:classic_tv',
-        'mediatype:movies AND collection:television',
-        'mediatype:movies AND (subject:"TV series" OR subject:"television series")',
-        'mediatype:movies AND subject:television AND year:[1950 TO 1985]',
-        'mediatype:movies AND collection:opensource_movies AND subject:television',
-        'mediatype:movies AND subject:"educational film" AND year:[1950 TO 1980]',
+        'mediatype:movies AND subject:television AND downloads:[100 TO *] AND licenseurl:*',
+        'mediatype:movies AND collection:classic_tv AND licenseurl:*',
+        'mediatype:movies AND collection:television AND licenseurl:*',
+        'mediatype:movies AND (subject:"TV series" OR subject:"television series") AND licenseurl:*',
+        'mediatype:movies AND subject:television AND year:[1950 TO 1985] AND licenseurl:*',
+        'mediatype:movies AND collection:opensource_movies AND subject:television AND licenseurl:*',
+        'mediatype:movies AND subject:"educational film" AND year:[1950 TO 1980] AND licenseurl:*',
     ]
     out = []
     seen = set()
     for q in queries:
         url = ("https://archive.org/advancedsearch.php?q=" + urllib.parse.quote(q)
                + "&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description"
-               + "&fl[]=downloads&rows=40&output=json&sort[]=downloads+desc&sort[]=year+desc")
+               + "&fl[]=downloads&fl[]=licenseurl&rows=40&output=json&sort[]=downloads+desc&sort[]=year+desc")
         d = fetch_json(url)
         if not d or not d.get("response", {}).get("docs"):
             continue
@@ -198,29 +264,26 @@ def archive_item(identifier):
     if not d or not d.get("metadata"):
         return None
     md = d.get("metadata", {})
-    vfile = None
-    best = 0
-    for f in d.get("files", []):
-        name = f.get("name", "")
-        if not name.lower().endswith((".mp4", ".m4v", ".webm")):
-            continue
-        # tout fichier vidéo mp4/webm est accepté (archive.org est jouable)
-        length = float(f.get("length") or 0)
-        if length > best and length <= 200:  # max ~3h20min, filtrer les malformés
-            best = length
-            vfile = name
+    license_value = archive_license(md)
+    if not license_value:
+        return None
+    vfile = archive_video_file(d.get("files", []))
     if not vfile:
+        return None
+    runtime = archive_runtime_seconds(md)
+    if runtime is not None and runtime < 45 * 60:
         return None
     return {
         "id": identifier,
         "title": md.get("title", identifier),
         "year": md.get("year"),
-        "duration": None,
+        "duration": round(runtime / 60) if runtime is not None else None,
         "description": clean_desc(md.get("description", "")),
         "poster": f"https://archive.org/services/img/{identifier}",
-        "url": f"https://archive.org/download/{identifier}/{vfile}",
+        "url": f"https://archive.org/download/{identifier}/{urllib.parse.quote(vfile)}",
         "playable": True,
-        "source": "Internet Archive (domaine public)",
+        "license": license_value,
+        "source": "Internet Archive (licence ouverte vérifiée)",
     }
 
 
@@ -528,7 +591,8 @@ def build_podcasts():
                 "poster": item.get("artworkUrl600") or item.get("artworkUrl100"),
                 "url": item["feedUrl"],
                 "playable": True,
-                "source": "Podcast (RSS gratuit)",
+                "rights": "Flux RSS public fourni par l'éditeur ; lecture en streaming uniquement, pas de réhébergement.",
+                "source": "Podcast (RSS public de l'éditeur)",
             })
     print(f"  Podcasts : {len(out)}")
     return out[:40]
@@ -555,6 +619,9 @@ def build_music():
         if not md or not md.get("metadata"):
             continue
         meta = md["metadata"]
+        license_value = archive_license(meta)
+        if not license_value:
+            continue
         mp3 = None
         for f in md.get("files", []):
             fmt = (f.get("format") or "").upper()
@@ -570,9 +637,10 @@ def build_music():
             "author": meta.get("creator") if isinstance(meta.get("creator"), str) else None,
             "description": clean_desc(meta.get("description", ""))[:180],
             "poster": f"https://archive.org/services/img/{ident}",
-            "url": f"https://archive.org/download/{ident}/{mp3}",
+            "url": f"https://archive.org/download/{ident}/{urllib.parse.quote(mp3)}",
             "playable": True,
-            "source": "Internet Archive (musique libre)",
+            "license": license_value,
+            "source": "Internet Archive (licence ouverte vérifiée)",
         })
         time.sleep(0.7)
     print(f"  Musique : {len(out)}")
@@ -628,14 +696,17 @@ def main():
 
     # Filet de sécurité : aucune entrée sans URL de lecture
     for key in ("films", "series", "podcasts", "musique"):
-        content[key] = [m for m in content[key] if m.get("url")]
+        if key == "podcasts":
+            content[key] = [m for m in content[key] if m.get("url") and m.get("rights")]
+        else:
+            content[key] = [m for m in content[key] if m.get("url") and m.get("license")]
 
     total = sum(len(content[k]) for k in
                 ["films", "series", "podcasts", "musique"])
     content["generated"] = {
         "updated": time.strftime("%Y-%m-%d %H:%M"),
-        "sources": ["Internet Archive", "Wikimedia Commons", "PeerTube",
-                    "iTunes Search API"],
+        "sources": ["Internet Archive (licences ouvertes)", "Wikimedia Commons (licences ouvertes)",
+                    "PeerTube (licences ouvertes)", "iTunes Search API (écoute gratuite via RSS)"],
         "total_items": total,
         "note": "Uniquement du contenu JOUABLE dans le navigateur : chaque entrée a une "
                 "URL de lecture. Animés/mangas (métadonnées sans flux) et matchs sans "
