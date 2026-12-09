@@ -2,6 +2,14 @@ name: Contrôler les sources football gratuites
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "check_sports_sources.py"
+      - "sports_sources.json"
+      - "tests/test_sports_sources.py"
+      - ".github/workflows/sports-source-health.yml"
+      - "index.html"
   schedule:
     - cron: "20 */6 * * *"
 
@@ -18,8 +26,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -28,6 +34,7 @@ jobs:
       - name: Vérifier les sites officiels et les flux autorisés configurés
         run: python check_sports_sources.py
       - name: Publier le rapport de disponibilité
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "Yazzy TV Bot"
           git config user.email "bot@yazzy.tv"
