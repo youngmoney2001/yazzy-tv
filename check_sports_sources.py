@@ -8,8 +8,6 @@ retransmission et un hôte autorisé dans sports_sources.json.
 from __future__ import annotations
 
 import json
-import os
-import re
 import sys
 import time
 import urllib.error
@@ -33,7 +31,22 @@ def valid_https(url: str) -> bool:
         return False
 
 
-def probe(url: str, expect_stream: bool = False) -> dict:
+class _AllowlistedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse les redirections de flux vers un hôte non approuvé."""
+    def __init__(self, allowed_hosts: set[str]):
+        super().__init__()
+        self.allowed_hosts = allowed_hosts
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not valid_https(newurl):
+            raise urllib.error.URLError("redirect_scheme_rejected")
+        host = (urlparse(newurl).hostname or "").lower()
+        if host not in self.allowed_hosts:
+            raise urllib.error.URLError("redirect_host_not_allowlisted")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def probe(url: str, expect_stream: bool = False, allowed_hosts: set[str] | None = None) -> dict:
     """Sonde légère ; ne télécharge jamais un média complet."""
     headers = {"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "identity"}
     if expect_stream:
@@ -41,7 +54,16 @@ def probe(url: str, expect_stream: bool = False) -> dict:
     request = urllib.request.Request(url, headers=headers, method="GET")
     started = time.monotonic()
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        if expect_stream:
+            allowed_hosts = allowed_hosts or set()
+            initial_host = (urlparse(url).hostname or "").lower()
+            if initial_host not in allowed_hosts:
+                return {"status": "blocked_by_policy"}
+            opener = urllib.request.build_opener(_AllowlistedRedirectHandler(allowed_hosts))
+            response_context = opener.open(request, timeout=TIMEOUT)
+        else:
+            response_context = urllib.request.urlopen(request, timeout=TIMEOUT)
+        with response_context as response:
             status = response.status
             content_type = response.headers.get("Content-Type", "").split(";")[0].lower()
             sample = response.read(2048 if expect_stream else 512)
@@ -85,7 +107,7 @@ def main() -> int:
             if not explicitly_authorized or not host or host not in allowed_hosts:
                 entry["playback"] = "blocked_by_policy"
             else:
-                stream_result = probe(playback_url, expect_stream=True)
+                stream_result = probe(playback_url, expect_stream=True, allowed_hosts=allowed_hosts)
                 if stream_result.get("final_host", "") not in allowed_hosts:
                     entry["playback"] = "blocked_by_policy"
                 else:
@@ -97,7 +119,8 @@ def main() -> int:
         "meaning": {
             "reachable": "Le site officiel répond ; cela ne prouve pas qu'un direct est disponible.",
             "playable_candidate": "Réponse compatible HLS/MP4 ; tester encore dans le lecteur et depuis le pays cible.",
-            "not_configured": "Aucune URL de flux autorisée n'a été configurée pour cette source."
+            "not_configured": "Aucune URL de flux autorisée n'a été configurée pour cette source.",
+            "blocked_by_policy": "Flux refusé : autorisation ou hôte/redirection non approuvé."
         },
         "sources": results
     }
