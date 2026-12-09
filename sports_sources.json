@@ -1,21 +1,40 @@
 {
   "updated": "2026-12-09",
-  "policy": "Liens vers les services et diffuseurs officiels uniquement. Aucune source pirate, aucun proxy de contournement.",
+  "policy": "Répertoire des sources gratuites officielles. Les URLs de lecture directe ne sont acceptées que si la retransmission est explicitement autorisée et l'hôte ajouté à allowed_stream_hosts. Aucun contournement DRM, authentification ou géoblocage.",
+  "allowed_stream_hosts": [],
   "free": [
     {
+      "id": "uefa-tv",
       "name": "UEFA.tv",
       "url": "https://www.uefa.tv/",
       "description": "Vidéos, résumés, archives et certains matchs en direct selon la compétition et le territoire.",
-      "availability": "Gratuit avec compte ; les droits peuvent limiter les directs."
+      "availability": "Gratuit avec compte ; les droits peuvent limiter les directs.",
+      "sports": [
+        "football"
+      ],
+      "territories": "Variable selon compétition et pays",
+      "playback_mode": "official_site",
+      "playback_url": null,
+      "rights_status": "official_platform",
+      "relay_allowed": false
     },
     {
+      "id": "fifa-plus",
       "name": "FIFA+",
       "url": "https://www.plus.fifa.com/",
       "description": "Football en direct sélectionné, replays, documentaires et archives.",
-      "availability": "Gratuit ; catalogue et directs variables selon le pays."
+      "availability": "Gratuit ; catalogue et directs variables selon le pays.",
+      "sports": [
+        "football"
+      ],
+      "territories": "Variable selon compétition et pays",
+      "playback_mode": "official_site",
+      "playback_url": null,
+      "rights_status": "official_platform",
+      "relay_allowed": false
     }
   ],
-  "rights_notice": "Les droits UEFA sont attribués par territoire et par compétition. Yazzy TV ne promet pas la diffusion gratuite de la Ligue des champions au Cameroun. Vérifier la rubrique « Where to watch » du site officiel UEFA avant chaque match.",
+  "rights_notice": "Les droits UEFA et FIFA sont attribués par territoire et par compétition. Yazzy TV ne garantit pas qu'un match précis soit gratuit au Cameroun. Vérifier les informations officielles avant chaque rencontre.",
   "uefa_where_to_watch": "https://www.uefa.com/uefachampionsleague/",
   "last_checked": null
 }
