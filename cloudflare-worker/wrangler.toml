@@ -1,0 +1,13 @@
+# Configuration Cloudflare Worker pour Yazzy TV
+# Utilisée si tu déploies par GitHub (Workers Builds) ou avec `wrangler deploy`.
+#
+# Nom du Worker → donne l'URL https://yazzy-proxy.<ton-compte>.workers.dev
+name = "yazzy-proxy"
+
+# Point d'entrée : le proxy complet (la version compacte est worker.min.js,
+# utile seulement si tu colles le code à la main dans l'éditeur du dashboard)
+main = "worker.js"
+
+compatibility_date = "2026-12-01"
+
+# Pas de stockage, pas de variable d'environnement : le Worker est sans état.

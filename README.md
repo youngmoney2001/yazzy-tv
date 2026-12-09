@@ -206,10 +206,17 @@ Corrections apportées :
 
 ### ✅ Solution gratuite : proxy Cloudflare Workers (5 min, sans carte)
 
-Le dossier [`cloudflare-worker/`](./cloudflare-worker) contient un Worker prêt à
-coller qui fait exactement le travail de `server.py` (CORS, User-Agent navigateur,
-réécriture des playlists HLS). Voir [`LISEZ-MOI.md`](./cloudflare-worker/LISEZ-MOI.md)
-pour la procédure pas à pas.
+Le dossier [`cloudflare-worker/`](./cloudflare-worker) contient un Worker qui fait
+exactement le travail de `server.py` (CORS, User-Agent navigateur, réécriture des
+playlists HLS). Deux façons de le déployer :
+
+- **Par GitHub** (écran *Create an application*) : le fichier `wrangler.toml` à la
+  racine indique déjà `main = "cloudflare-worker/worker.js"`, il n'y a donc rien à
+  configurer côté Cloudflare (build par défaut, *root directory* vide) ;
+- **Sans GitHub** : coller [`worker.min.js`](./cloudflare-worker/worker.min.js)
+  dans l'éditeur du dashboard.
+
+Procédure détaillée : [`cloudflare-worker/LISEZ-MOI.md`](./cloudflare-worker/LISEZ-MOI.md).
 
 
 ## ⏱️ Pourquoi une chaîne met du temps à démarrer (et ce qui a été corrigé)

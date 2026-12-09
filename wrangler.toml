@@ -1,0 +1,13 @@
+# Cloudflare Worker — proxy de flux Yazzy TV
+#
+# Cloudflare déploie la RACINE du dépôt : ce fichier lui indique où se trouve le
+# code du proxy (cloudflare-worker/worker.js) et sous quel nom le publier.
+#
+# Cela permet l'écran « Workers & Pages → Create an application → GitHub » sans
+# rien configurer d'autre (build par défaut, root directory vide).
+#
+# ⚠️ Ce fichier ne concerne QUE le proxy. Le site Yazzy TV reste un site statique
+# déployé sur Firebase Hosting.
+name = "yazzy-proxy"
+main = "cloudflare-worker/worker.js"
+compatibility_date = "2026-12-01"
