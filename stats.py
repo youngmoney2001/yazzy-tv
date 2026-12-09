@@ -28,6 +28,8 @@ CDN_HINTS = (
     "googleusercontent", "jwplayer", "mux.com", "bitmovin",
 )
 
+# Ports que le proxy ne joint pas, comptés séparément (les autres sont dans
+# PROXY_PORTS et ne dépendent que du proxy). Utilisé seulement pour un détail.
 DEAD_PORTS = (8000, 8081, 1935, 1936, 1929, 5443)
 
 
@@ -67,9 +69,9 @@ def measure(channels):
         "direct": len(playable) - len(via_cdn),
         "blocked_http_or_port": total - len(playable),
         "streams": len(streams),
-        "streams_on_dead_port": sum(
-            1 for u in streams if port_of(u) in DEAD_PORTS or not proxy_reachable(u)
-        ),
+        # Seuls les ports comptent ici : un flux http:// sur le port 80 est
+        # joignable par le proxy (il n'est donc pas dans ce total).
+        "streams_on_dead_port": sum(1 for u in streams if port_of(u) in DEAD_PORTS),
     }
 
 
