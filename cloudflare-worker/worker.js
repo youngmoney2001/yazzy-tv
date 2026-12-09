@@ -101,10 +101,16 @@ async function handle(request) {
     });
   }
 
+  // Certains flux DASH (et les vidéos à plages d'octets) ne fonctionnent que si
+  // la requête Range du navigateur est transmise à la source.
+  const reqHeaders = sourceHeaders(raw);
+  const range = request.headers.get("Range") || request.headers.get("range");
+  if (range) reqHeaders.Range = range;
+
   let upstream;
   try {
     upstream = await fetch(raw, {
-      headers: sourceHeaders(raw),
+      headers: reqHeaders,
       redirect: "follow",
       cf: { cacheTtl: 0, cacheEverything: false },
     });
