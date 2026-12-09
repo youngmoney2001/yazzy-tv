@@ -126,14 +126,26 @@ async function handle(request, env) {
     if (url.pathname.startsWith(prefix)) raw = decodeURIComponent(url.pathname.slice(prefix.length));
   } catch { return jsonError("malformed_stream_url", 400); }
 
-  if (!raw || raw === "__health") {
-    return new Response("yazzy-proxy: ok", {
-      status: 200,
-      headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  const hosts = allowedHosts(env);
+  if (url.pathname === "/stream/__health") {
+    const configured = hosts.size > 0;
+    return new Response(JSON.stringify({
+      service: "yazzy-authorized-stream-proxy",
+      deployed: true,
+      proxy_enabled: configured,
+      allowlisted_host_count: hosts.size,
+      note: configured
+        ? "Proxy configured; each requested stream must still be authorized and reachable."
+        : "Proxy disabled: ALLOWED_STREAM_HOSTS is empty."
+    }), {
+      status: configured ? 200 : 503,
+      headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
     });
   }
 
-  const hosts = allowedHosts(env);
+  if (!url.pathname.startsWith("/stream/") || !raw) {
+    return jsonError("not_found", 404);
+  }
   if (!hosts.size) return jsonError("proxy_disabled_no_allowlisted_hosts", 503);
   if (!validateTarget(raw, hosts)) return jsonError("upstream_host_not_allowlisted_https_required", 403);
 
