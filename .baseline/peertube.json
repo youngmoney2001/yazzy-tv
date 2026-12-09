@@ -3,61 +3,6 @@
   "note": "Films et documentaires libres depuis un dépôt PeerTube, 100 % gratuits",
   "movies": [
     {
-      "id": "pt-9023",
-      "title": "Documentaire sur Roch BAMBOU Bodypainter bodypainting",
-      "year": null,
-      "duration": 365,
-      "description": "Documentaire des metiers de l'art sur le bodypainting Au travers de l'interview d'un artiste bodypainter Roch BAMBOU",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/f575c3a1-9443-46b3-a1d7-b4190bbc7c3d.jpg",
-      "url": "https://peertube.fr/static/web-videos/8f4b80ef-6d02-4618-a754-823411cfde2b-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-9261",
-      "title": "Le classement des documentaires",
-      "year": null,
-      "duration": 224,
-      "description": "Questionnaire associé : pages 15 et 17. http://clg-saint-exupery-eguzon-chantome.tice.ac-orleans-tours.fr/php5/portail/IMG/didapages/initiation6/index.html Musique : The Outer Banks de_LoveBruce H. Mc",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/4539c411-b449-4de9-a369-51ec36fb5669.jpg",
-      "url": "https://peertube.fr/static/web-videos/1d10beb7-0e8d-46e5-bed3-58b4c5420269-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-9263",
-      "title": "Recherche documentaire simple avec PMB",
-      "year": null,
-      "duration": 314,
-      "description": "",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/5ada47fc-1aad-4783-a4fc-3e8089fd86e1.jpg",
-      "url": "https://peertube.fr/static/web-videos/c1f24656-e8bb-4576-9d20-034ae32d290a-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-12677",
-      "title": "documentary 2017 : Spaces for the Soul. A documentary about the Architect, Mathematician C",
-      "year": null,
-      "duration": 1907,
-      "description": "documentary 2017 : Spaces for the Soul. A documentary about the Architect, Mathematician Christophe Documentary about the work of Christopher Alexander, explaining why architecture should. documentary",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/ee911ad1-3613-4b9c-a2de-3f8c02b0d8a8.jpg",
-      "url": "https://peertube.fr/static/web-videos/a4e58021-4e40-490c-9597-9e27afd4321c-360.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-13254",
-      "title": "GILETS JAUNES : LE POINT DE NON RETOUR (DOCUMENTAIRE)",
-      "year": null,
-      "duration": 1552,
-      "description": "http://taranis.news Soutenez 👊 https://www.tipeee.com/taranis-news Suivez nos informations : 🐦 http://twitter.com/taranisnews 🗣 http://facebook.com/taranisnews 👾 http://youtube.com/taranisnews",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/567016b8-c939-41bb-ad98-722db3b3d309.jpg",
-      "url": "https://peertube.fr/static/web-videos/0a468933-1795-40f7-8f1a-de2d745ecc2c-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
       "id": "pt-34908",
       "title": "Partage rapide de documents entre PC",
       "year": null,
@@ -66,7 +11,8 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/425c171d-3a4a-42ee-8151-9cbac9376eb5.jpg",
       "url": "https://videos.cemea.org/static/web-videos/c5c9e4ba-d6ae-47b1-9163-07c5c5ce7653-720.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "CC BY-SA",
+      "source": "PeerTube (licence ouverte vérifiée)"
     },
     {
       "id": "pt-16014",
@@ -77,106 +23,8 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/2f137004-c9bb-4bf7-8e7d-d6df32386a5d.jpg",
       "url": "https://peertube.fr/static/web-videos/a175c92d-9e35-48c6-b726-e10b36b13df7-360.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-16071",
-      "title": "Nothing to hide in 5 min [ENG/FR]",
-      "year": null,
-      "duration": 343,
-      "description": "# Full documentary : https://peertube.fr/videos/watch/a7003606-a0cd-4fa5-bb1f-0e6226a97687 # More info (fr) : https://fr.wikipedia.org/wiki/Nothing_to_Hide",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/e237c2fc-8f76-4606-ba7a-a95f170c25ca.jpg",
-      "url": "https://peertube.fr/static/web-videos/c86b1561-d829-4068-8f4f-87be8683cf92-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-16104",
-      "title": "\"Pistés par nos gènes\" - un documentaire de Philippe Borrel & Gilbert Charles (2007)",
-      "year": null,
-      "duration": 3207,
-      "description": "Pourquoi des biologistes de l'Université de Pennsylvanie s'intéressent- ils à des Auvergnats amateurs de généalogie ? Pourquoi leur ont-ils prélevé des échantillons de sang ? Pourquoi les ont-ils phot",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/e1284735-75f7-46cf-8261-d175de738408.jpg",
-      "url": "https://peertube.fr/static/web-videos/0739e0ca-c5ed-4df3-89fe-082ec603e830-540.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-16176",
-      "title": "Internet, aliénation ou émancipation ? - Film Documentaire (2019)",
-      "year": null,
-      "duration": 5312,
-      "description": "Un film documentaire en 10 chapitres, composé d'interviews autour du sujet complexe des données personnelles : nos usages du web, les dérives, les espoirs de la loi RGPD, les solutions locales, etc. R",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/66d40ef6-9098-4d1d-a1bb-2ec061282115.jpg",
-      "url": "https://peertube.fr/static/web-videos/ea2d5153-4704-4a6e-8a13-d09a411c9760-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-17260",
-      "title": "The Disruptors • Secrets of Silicon Valley • episode \"1/2\"",
-      "year": null,
-      "duration": 3517,
-      "description": "Jamie Bartlett uncovers the dark reality behind Silicon Valley's glittering promise to build a better world. The tech gods believe progress is powered by technology tearing up the world as it is - a p",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/cf18501c-63e8-4284-916c-b85addcf8dd7.jpg",
-      "url": "https://peertube.fr/static/web-videos/43b4145f-503c-4ad7-b94a-aa86319db532-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-17261",
-      "title": "The Persuasion Machine • Secrets of Silicon Valley • episode \"2/2\"",
-      "year": null,
-      "duration": 3549,
-      "description": "Jamie Bartlett reveals how Silicon Valley's mission to connect the world is disrupting democracy, helping plunge us into an age of political turbulence. Many of the Tech Gods were dismayed when Donald",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/006ec10f-8334-43d6-a5da-a6060e343e76.jpg",
-      "url": "https://peertube.fr/static/web-videos/a6c6feda-780d-40c3-8062-62cab26f0fe9-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-8022",
-      "title": "The Lucarios Productions Movie",
-      "year": null,
-      "duration": 5855,
-      "description": "Arceus is awaking",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/1b4221d2-4f5e-4df0-a65f-5aca73577afb.jpg",
-      "url": "https://peertube.fr/static/web-videos/e29fc14b-42ca-4d37-918d-c55b5078d6fc-480.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-15471",
-      "title": "The Euro-IX video in French",
-      "year": null,
-      "duration": 323,
-      "description": "Internet Revealed, a movie about IXPs",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/753bec22-9a7c-491f-8967-26afc628f4c1.jpg",
-      "url": "https://aperi.tube/static/web-videos/0271ebd4-b8b8-4b00-8b8a-93c164bc55ba-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-12075",
-      "title": "OZORA Festival 2016 (Official Video)",
-      "year": null,
-      "duration": 2721,
-      "description": "The official OZORA Festival video from 2016. ----- CLICK HERE FOR MORE INFO ------ Dear Ozorians! The O.Z.O.R.A. Festival 2016 Official Movie is now available online. You can now again relive some of ",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/129fff3a-eed2-4daa-ad4f-96c71003e507.jpg",
-      "url": "https://peertube.fr/static/web-videos/b909050a-7073-4727-be01-a1397b562852-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-17749",
-      "title": "Great Scott! According to a guy in Distrowatch, Manjaro 19 from the future is broken!",
-      "year": null,
-      "duration": 104,
-      "description": "Hurry up, Marty! In the DeLorean! (Bullshit review on Manjaro from a user of Distrowatch, claiming that a version of Manjaro that doesn't even exist yet is broken. One of the funniest thing I have eve",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/bb4a1ba0-6a69-45d8-9c17-c8c05b9ce7ea.jpg",
-      "url": "https://peertube.fr/static/web-videos/a6bf7718-8187-42a3-b8ef-02a3e1887cc5-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "Domaine public",
+      "source": "PeerTube (licence ouverte vérifiée)"
     },
     {
       "id": "pt-21393",
@@ -187,7 +35,8 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/f2e09f20-51f8-4130-9bdc-70c784eadce0.jpg",
       "url": "https://peertube.fr/static/web-videos/4fba315e-9dee-46db-8e72-10be599f10f1-720.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "CC BY",
+      "source": "PeerTube (licence ouverte vérifiée)"
     },
     {
       "id": "pt-34920",
@@ -198,7 +47,8 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/b422bc4b-7d36-4974-be4a-a191af40a9af.jpg",
       "url": "https://videos.cemea.org/static/web-videos/219fa1b1-4cb3-4f75-8985-897beee16380-720.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "CC BY",
+      "source": "PeerTube (licence ouverte vérifiée)"
     },
     {
       "id": "pt-34689",
@@ -209,7 +59,8 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/4168a84d-9b91-45df-a269-e0a6e0ac6853.jpg",
       "url": "https://peertube.openstreetmap.fr/static/web-videos/384d14d7-9d19-4d15-a958-74aae719b48f-720.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "CC BY-SA",
+      "source": "PeerTube (licence ouverte vérifiée)"
     },
     {
       "id": "pt-30743",
@@ -220,84 +71,8 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/77fef915-e4a9-4b6c-9f19-19040a3554d7.jpg",
       "url": "https://peertube.fr/static/web-videos/04a1675b-990c-448d-b74d-924a3dfb6150-360.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-56695",
-      "title": "The Lucarios Productions Movie 2 The revenge of Mewtwo",
-      "year": null,
-      "duration": 5406,
-      "description": "Many legendary pokemon return to the second Lucarios Productions Movie to fight a new villain that being Mewtwo who decided to take his revenge ones again!",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/b2c5e104-452d-4943-91f4-3abdd9139f84.jpg",
-      "url": "https://peertube.fr/static/web-videos/f9ef12de-10b6-4823-abd8-0b536cde96ff-480.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-460714",
-      "title": "REPAS DE FAMILLE",
-      "year": null,
-      "duration": 163,
-      "description": "Découvrez REPAS DE FAMILLE, une immersion visuelle et sonore au cœur de l'étouffement social. Un clip électro narratif sur l'hypocrisie et les faux-semblants. À travers ce repas de famille où les sour",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/bfbdf4c8-dddc-4de2-8e70-c9e778814893.jpg",
-      "url": "https://www.yiny.org/static/web-videos/2b16e30f-d946-421d-b5f7-6d40587016ea-0.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-13010",
-      "title": "Stop making sense - HKW - 12 Jan 2019 - part 2",
-      "year": null,
-      "duration": 5342,
-      "description": "part 2 of the recording of 'Stop Making Sense' @ HKW 12 Jan 2019 https://www.hkw.de/en/programm/projekte/veranstaltung/p_146043.php If Everything is True—Knowledge and Manipulation Felix Stalder (medi",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/fc43b8dd-e7c9-492f-be2c-e45e9d8d4764.jpg",
-      "url": "https://peertube.fr/static/web-videos/30ac9437-9ef0-444b-957c-3afee1eb28ff-360.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-13258",
-      "title": "Datafication of Science",
-      "year": null,
-      "duration": 3350,
-      "description": "Datafication of Science lecture by Kate Crawford (Distinguished AI Scholar) and Trevor Paglen (artist) extracted from part 2 of the recording of 'Stop Making Sense' @ HKW 12 Jan 2019 https://www.hkw.d",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/331f5d2b-8892-4db4-b47a-2d9ba3e02698.jpg",
-      "url": "https://peertube.fr/static/web-videos/630ac6bd-c14b-4fe8-9671-64bbaff6e57d-360.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-17635",
-      "title": "Historique temps de travail",
-      "year": null,
-      "duration": 156,
-      "description": "10 octobre 1997 images d'archives illustrant l'évolution du temps de travail avec des dates charnières : 1936 et les accords Matignon (images Pathé) , 1981François Mitterrand aborde le thème des 35 he",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/d8b55217-0f9b-4bd3-8249-e5aed507dba8.jpg",
-      "url": "https://peertube.fr/static/web-videos/b63dc571-522b-4143-9853-f015ab1a0be6-360.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-20014",
-      "title": "84. Utiliser l'historique de bash",
-      "year": null,
-      "duration": 356,
-      "description": "",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/07bd592f-4330-4303-bd84-a768c172dcda.jpg",
-      "url": "https://peertube.fr/static/web-videos/e74bb11c-806c-4901-8d2c-292edc7222c1-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-24752",
-      "title": "2/4 Benedikte Zitouni : situe historiquement le mouvement éco-féministe.",
-      "year": null,
-      "duration": 1254,
-      "description": "Début du module « Résistance éco-féministe et construction d’alternatives » de l’université d’été solidaire et rebelle des mouvements sociaux et citoyens. 25 août 2018 Benedikte Zitouni explique l’his",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/6fb4370c-3336-4a15-9cdb-4d8022e35dfc.jpg",
-      "url": "https://aperi.tube/static/web-videos/edc2b0a7-548d-42e2-8165-cc6571b5829c-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "Domaine public",
+      "source": "PeerTube (licence ouverte vérifiée)"
     },
     {
       "id": "pt-32010",
@@ -308,40 +83,8 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/87323ca7-6cd0-42f2-90b1-8842fc9c52c8.jpg",
       "url": "https://aperi.tube/static/web-videos/d94c0b69-b594-4aa2-8a2b-ad0dfa25cee1-720.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-17428",
-      "title": "#CopyComic - Jour J (Scène Intro du Film)",
-      "year": null,
-      "duration": 128,
-      "description": "Claim of ‘fair use’. AIDEZ-NOUS à trouver d'autres éventuels plagiats d'humour, via copycomicvideos@gmail.com, en commentaire ou via DM Twitter Audio (intro and outro) ‘LO-FI’ by Franjoone (www.looper",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/36c3f3bd-a0eb-4eb7-9564-549d2f5a089c.jpg",
-      "url": "https://peertube.fr/static/web-videos/c55322ca-7abc-4580-9418-e55318ec9707-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-463112",
-      "title": "Des jeunes de la Réunion participent à la 15me édition du Festival International du Film d'Éducation à Évreux",
-      "year": null,
-      "duration": 1821,
-      "description": "Dans le cadre du projet des Échos du Festival International du Film d'Éducation à La Réunion, les Ceméa Réunion ont accompagné des jeunes de la commune des Avirons dans une mobilité culturelle pour vi",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/bece8560-306e-4193-b60f-283bd670e8d4.jpg",
-      "url": "https://videos.cemea.org/static/web-videos/7eef0e27-7024-43b3-a63d-dd4d4676df39-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-459806",
-      "title": "Les Échos du Festival International du Film d'Éducation 2025",
-      "year": null,
-      "duration": 51,
-      "description": "13éme édition à Saint-Benoît du 01 octobre au 7 octobre 2025 des Échos du Festival International du Film d'Éducation",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/fd405f2b-c273-4324-84ce-da415c10b8e4.jpg",
-      "url": "https://videos.cemea.org/static/web-videos/4ad0e10c-d156-4f8a-8746-40cbe07db1f0-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "CC BY",
+      "source": "PeerTube (licence ouverte vérifiée)"
     },
     {
       "id": "pt-467304",
@@ -352,118 +95,9 @@
       "poster": "https://peertube.fr/lazy-static/thumbnails/f59f13d0-b0a8-4c16-a143-cb10d6d1ab29.jpg",
       "url": "https://videos.cemea.org/static/web-videos/55011443-e6c2-4df6-8703-81974388ae87-720.mp4",
       "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-12864",
-      "title": "|JOURNAL| Décembre 2018",
-      "year": null,
-      "duration": 958,
-      "description": "Journal TV des élèves du Collège international Marie de France du mois de décembre 2018. - Interview de Marie-France Loubier Responsable service alimentaire et entretien ménager du CiMF . - Fast and C",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/08c634e3-83f6-482b-aa83-5028bed33727.jpg",
-      "url": "https://peertube.fr/static/web-videos/ee9ad14f-6653-477c-9e91-cfb3a0139a5e-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-13202",
-      "title": "Critique #2 - L'empereur de Paris",
-      "year": null,
-      "duration": 497,
-      "description": "Critique du film l'Empereur de Paris de Jean Francois Richet sorti le 19 décembre 2018 Fiche allociné // http://www.allocine.fr/film/fichefilm_gen_cfilm=258914.html Musique // General Fuzz - The jam /",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/bc918a4a-7962-464b-a67c-4ba5fcbe7c52.jpg",
-      "url": "https://peertube.fr/static/web-videos/b0faf33c-2219-4279-b90a-28a5d053b7f5-480.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-15868",
-      "title": "Choco ITW - Konami Code, Negrodiox & Ron Moor (Episode #0)",
-      "year": null,
-      "duration": 737,
-      "description": "Interview de Konami Code, Negrodiox & Ron Moor @ La Moustache (La roche sur yon) pendant le festival K-play On s'excuse de la variation de la lumière due au passage des nuages... En terme technique ci",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/033f77d8-fab4-4732-affe-be37705ab6a3.jpg",
-      "url": "https://peertube.fr/static/web-videos/9f81f532-1976-4a67-9583-6d1938ba3f68-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-17907",
-      "title": "Livre d'or audio - Avant première Au-delà du regard",
-      "year": null,
-      "duration": 383,
-      "description": "Cette vidéo contient le livre d'or audio enregistré après l'avant-première du film Au-delà du regard - Oser le désert au cinéma Eden d'Ancenis le 12 octobre 2018. L'idée de faire un livre d'or par l'a",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/5c8f5551-dfc1-4c49-91d9-159460479c38.jpg",
-      "url": "https://peertube.fr/static/web-videos/f067e311-102a-474a-9001-d25987865f2f-480.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-19068",
-      "title": "Teaser - Le 20 MARS au ciné de Gourin",
-      "year": null,
-      "duration": 130,
-      "description": "Un petit Teaser pour annoncer la séance spéciale de clôture de la fête du court-métrage au cinéma associatif de Gourin MERCREDI 20 MARS à 14H Au programme : De la neige sur la Breizh ( 48 mn ) ➔ Un th",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/e36548f3-8f74-4188-9c2e-1a08063d215a.jpg",
-      "url": "https://peertube.fr/static/web-videos/f67d6d88-c9ff-4a8a-a0c3-e206a7abc63c-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-19704",
-      "title": "Us - Official Trailer [HD]-hNCmb-4oXJA.mp4",
-      "year": null,
-      "duration": 149,
-      "description": "bande annonce du film Us de Jordan Peele (get out)",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/de30c89a-e36b-4220-a3c7-3ec2f529de2c.jpg",
-      "url": "https://peertube.fr/static/web-videos/87ebe1bb-d23a-4514-8b42-14ce084c6171-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-21897",
-      "title": "Remake Dragon ball Z",
-      "year": null,
-      "duration": 379,
-      "description": "Un remake de \"__Dragon Ball Z__\" réalisé par les jeunes de la __maison des jeunes de Guiscriff__ à l'occasion de l’événement **BriCoLE Un ReMakE de ton FiLm PréfEré** organisé par le [cinéma de Gourin",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/c1e3fc26-e446-4f4e-98f9-e02c304e70e0.jpg",
-      "url": "https://peertube.fr/static/web-videos/a5027387-e6e6-417e-aace-648f2fe923d8-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-21899",
-      "title": "Le Claj fait son cinema",
-      "year": null,
-      "duration": 245,
-      "description": "Plusieurs mini-remakes réalisés par les jeunes du __CLAJ de Carhaix__ à l'occasion de l’événement **BriCoLE Un ReMakE de ton FiLm PréfEré** organisé par le [cinéma de Gourin](cinegourin.fr) dans le ca",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/ae2ec852-78ee-4a96-aea9-25f8895c6ff1.jpg",
-      "url": "https://peertube.fr/static/web-videos/2c5b6daf-b68b-4a7e-ad95-a9460de2655f-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-21900",
-      "title": "Remake : Alien",
-      "year": null,
-      "duration": 481,
-      "description": "Un remake du premier volet d'__Alien__ réalisé par l'équipe du [cinéma de Gourin](cinegourin.fr) à l'occasion de l’événement **BriCoLE Un ReMakE de ton FiLm PréfEré** dans le cadre de la __fête du cou",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/18990096-1ab0-4423-80bc-6acc806fdf42.jpg",
-      "url": "https://peertube.fr/static/web-videos/d315624c-4586-4e12-8553-f77c545db938-480.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
-    },
-    {
-      "id": "pt-23109",
-      "title": "A Tale Of Highland And Skye - Scotland Road Trip - 2018",
-      "year": null,
-      "duration": 300,
-      "description": "Video produced for an engineering school project about cinematography. It was shot during the end of April 2018, during a road trip in Scotland. Music : Coldplay - Hypnotised",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/f0058573-5616-4740-adc0-eebf327ceb80.jpg",
-      "url": "https://peertube.fr/static/web-videos/d8c8cfde-c69b-4cfd-a6c8-44db7e38161b-720.mp4",
-      "playable": true,
-      "source": "PeerTube (dépôt libre)"
+      "license": "CC BY-SA",
+      "source": "PeerTube (licence ouverte vérifiée)"
     }
   ],
-  "updated": 1796832313
+  "updated": 1796839330
 }
