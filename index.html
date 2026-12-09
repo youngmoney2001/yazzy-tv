@@ -3147,9 +3147,16 @@ Promise.all([
       const siteState = state?.site?.status === "reachable"
         ? "Site officiel joignable"
         : state?.site?.status === "unavailable" ? "Site actuellement indisponible" : "Disponibilité non mesurée";
-      const playbackState = state?.playback?.status === "playable_candidate"
+      const playback = state?.playback;
+      const playbackState = playback?.status === "playable_candidate"
         ? "Flux HLS/MP4 détecté — à confirmer dans le lecteur"
-        : "Aucun flux direct autorisé configuré";
+        : playback === "not_configured" || !playback
+          ? "Aucun flux direct autorisé configuré"
+          : playback === "blocked_by_policy"
+            ? "Flux refusé : autorisation ou hôte manquant"
+            : playback?.status === "unavailable"
+              ? "Flux actuellement inaccessible"
+              : "Format du flux non confirmé";
       return `
       <article class="match-card" style="cursor:default">
         <div class="match-comp">${escapeHtml(x.name)}</div>
