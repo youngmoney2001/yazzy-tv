@@ -1,11 +1,12 @@
 /**
- * Yazzy TV — Cloudflare Worker proxy for explicitly authorized media streams.
+ * Yazzy TV — source-agnostic public video relay.
  *
- * Configure ALLOWED_STREAM_HOSTS in Worker Settings > Variables as a comma-
- * separated list of exact hostnames. Empty/missing means deny all upstreams.
- * This is deliberately not an open proxy: HTTPS + exact host allowlist only.
+ * Accepts public HTTP(S) media URLs without a per-provider hostname allowlist.
+ * Blocks local/private/reserved literal destinations, credentials and unusual
+ * ports; manually validates every redirect. Do not use this as a general-purpose
+ * web proxy. Configure Cloudflare rate limits and protect the Worker URL.
  */
-const UA = "YazzyTV-Authorized-Stream-Proxy/1.0";
+const UA = "YazzyTV-Video-Relay/1.1";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,HEAD,OPTIONS",
@@ -13,8 +14,9 @@ const CORS = {
   "Access-Control-Expose-Headers": "Content-Length,Content-Range,Accept-Ranges,Content-Type",
   "Vary": "Origin",
 };
-const MAX_REDIRECTS = 4;
+const MAX_REDIRECTS = 5;
 const MAX_PLAYLIST_BYTES = 1024 * 1024;
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 function jsonError(message, status) {
   return new Response(JSON.stringify({ error: message }), {
@@ -23,21 +25,41 @@ function jsonError(message, status) {
   });
 }
 
-function allowedHosts(env) {
-  return new Set(String(env.ALLOWED_STREAM_HOSTS || "")
-    .split(",").map((host) => host.trim().toLowerCase()).filter(Boolean));
+function isBlockedIPv4(host) {
+  const parts = host.split(".");
+  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) return false;
+  const octets = parts.map(Number);
+  if (octets.some((n) => n > 255)) return true;
+  const [a, b] = octets;
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && (b === 0 || b === 168)) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 203 && b === 0);
 }
 
-function validateTarget(raw, hosts) {
+function isSafePublicTarget(raw) {
   let target;
   try { target = new URL(raw); } catch { return null; }
-  if (target.protocol !== "https:" || target.username || target.password) return null;
-  if (target.port && target.port !== "443") return null;
-  if (!target.hostname || !hosts.has(target.hostname.toLowerCase())) return null;
+  if (!["http:", "https:"].includes(target.protocol)) return null;
+  if (target.username || target.password) return null;
+  if (target.port && !["80", "443"].includes(target.port)) return null;
+
+  const host = target.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") ||
+      host.endsWith(".local") || host.endsWith(".internal") ||
+      host.endsWith(".lan") || host === "metadata.google.internal" ||
+      host === "metadata") return null;
+
+  // IPv6 literals are rejected rather than risking access to local/link-local ranges.
+  if (host.includes(":")) return null;
+  if (isBlockedIPv4(host)) return null;
   return target;
 }
 
-function upstreamHeaders(target, request) {
+function upstreamHeaders(request) {
   const headers = new Headers({
     "User-Agent": UA,
     "Accept": request.headers.get("Accept") || "*/*",
@@ -48,25 +70,26 @@ function upstreamHeaders(target, request) {
   return headers;
 }
 
-async function fetchAllowlisted(raw, request, hosts) {
-  let target = validateTarget(raw, hosts);
-  if (!target) throw new Error("host_not_allowlisted_or_invalid_url");
+async function fetchPublic(raw, request) {
+  let target = isSafePublicTarget(raw);
+  if (!target) throw new Error("invalid_or_non_public_destination");
+
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const response = await fetch(target.toString(), {
       method: request.method,
-      headers: upstreamHeaders(target, request),
+      headers: upstreamHeaders(request),
       redirect: "manual",
       cf: { cacheTtl: 0, cacheEverything: false },
     });
-    if (![301, 302, 303, 307, 308].includes(response.status)) {
+
+    if (!REDIRECTS.has(response.status)) {
       return { response, finalUrl: target.toString() };
     }
     const location = response.headers.get("Location");
     if (!location || hop === MAX_REDIRECTS) throw new Error("redirect_limit_or_missing_location");
-    const next = new URL(location, target);
-    const checked = validateTarget(next.toString(), hosts);
-    if (!checked) throw new Error("redirect_host_not_allowlisted");
-    target = checked;
+    const next = isSafePublicTarget(new URL(location, target).toString());
+    if (!next) throw new Error("redirect_to_non_public_destination");
+    target = next;
   }
   throw new Error("redirect_limit_exceeded");
 }
@@ -115,47 +138,40 @@ async function readBoundedText(response, maxBytes) {
   }
 }
 
-async function handle(request, env) {
+async function handle(request) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (!["GET", "HEAD"].includes(request.method)) return jsonError("method_not_allowed", 405);
 
-  let raw = "";
-  try {
-    const prefix = "/stream/";
-    if (url.pathname.startsWith(prefix)) raw = decodeURIComponent(url.pathname.slice(prefix.length));
-  } catch { return jsonError("malformed_stream_url", 400); }
-
-  const hosts = allowedHosts(env);
   if (url.pathname === "/stream/__health") {
-    const configured = hosts.size > 0;
     return new Response(JSON.stringify({
-      service: "yazzy-authorized-stream-proxy",
+      service: "yazzy-video-relay",
       deployed: true,
-      proxy_enabled: configured,
-      allowlisted_host_count: hosts.size,
-      note: configured
-        ? "Proxy configured; each requested stream must still be authorized and reachable."
-        : "Proxy disabled: ALLOWED_STREAM_HOSTS is empty."
+      proxy_enabled: true,
+      source_mode: "public-http-https-with-private-destination-protection",
+      features: ["hls", "ts", "m4s", "mp4", "range", "redirects"],
     }), {
-      status: configured ? 200 : 503,
+      status: 200,
       headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
     });
   }
 
-  if (!url.pathname.startsWith("/stream/") || !raw) {
-    return jsonError("not_found", 404);
-  }
-  if (!hosts.size) return jsonError("proxy_disabled_no_allowlisted_hosts", 503);
-  if (!validateTarget(raw, hosts)) return jsonError("upstream_host_not_allowlisted_https_required", 403);
+  const prefix = "/stream/";
+  if (!url.pathname.startsWith(prefix)) return jsonError("not_found", 404);
+
+  let raw;
+  try { raw = decodeURIComponent(url.pathname.slice(prefix.length)); }
+  catch { return jsonError("malformed_stream_url", 400); }
+  if (!raw) return jsonError("missing_stream_url", 400);
+  if (!isSafePublicTarget(raw)) return jsonError("invalid_or_non_public_destination", 403);
 
   let upstream;
   let finalUrl;
   try {
-    ({ response: upstream, finalUrl } = await fetchAllowlisted(raw, request, hosts));
+    ({ response: upstream, finalUrl } = await fetchPublic(raw, request));
   } catch (error) {
-    const reason = String(error?.message || "upstream_error");
-    const denied = reason.includes("allowlist") || reason.includes("invalid_url");
+    const reason = String(error?.message || "");
+    const denied = reason.includes("invalid") || reason.includes("non_public");
     return jsonError(denied ? reason : "upstream_unavailable", denied ? 403 : 502);
   }
 
@@ -163,6 +179,7 @@ async function handle(request, env) {
   const isHls = contentType.includes("mpegurl") || /\.m3u8(?:$|[?#])/i.test(finalUrl);
   const headers = new Headers(CORS);
   headers.set("Cache-Control", "no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
 
   if (isHls && request.method === "GET" && upstream.ok) {
     try {
@@ -186,8 +203,8 @@ async function handle(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
-    try { return await handle(request, env || {}); }
+  async fetch(request) {
+    try { return await handle(request); }
     catch { return jsonError("internal_proxy_error", 500); }
   },
 };
