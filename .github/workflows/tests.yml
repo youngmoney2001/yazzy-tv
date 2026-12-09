@@ -1,0 +1,28 @@
+name: Tests Yazzy TV
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feat/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Vérifier la syntaxe Python
+        run: python -m compileall -q build_content.py build_movies.py build_commons.py build_peertube.py geo_check.py
+      - name: Tests licences et sélection vidéo
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Tests du lecteur
+        run: node tests/play-rank.test.mjs
