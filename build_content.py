@@ -55,6 +55,70 @@ def clean_desc(value):
     return re.sub(r"\s+", " ", value).strip()
 
 
+# Licence explicite exigée : un dépôt public n'est pas automatiquement du domaine public.
+OPEN_LICENSE_MARKERS = (
+    "creativecommons.org/publicdomain/zero/1.0",
+    "creativecommons.org/publicdomain/mark/1.0",
+    "creativecommons.org/licenses/by/",
+    "creativecommons.org/licenses/by-sa/",
+    "creativecommons.org/licenses/by-nd/",
+    "creativecommons.org/licenses/by-nc/",
+    "creativecommons.org/licenses/by-nc-sa/",
+    "creativecommons.org/licenses/by-nc-nd/",
+)
+
+
+def archive_license(md):
+    """Retourne la licence déclarée par Internet Archive, sinon None."""
+    url = str(md.get("licenseurl") or "").strip().lower()
+    rights = str(md.get("rights") or "").strip().lower()
+    if any(marker in url for marker in OPEN_LICENSE_MARKERS):
+        return md.get("licenseurl")
+    if any(term in rights for term in ("public domain", "domaine public")):
+        return md.get("rights")
+    return None
+
+
+def archive_video_file(files):
+    """Choisit un fichier vidéo navigateur sans confondre octets et durée."""
+    candidates = []
+    for f in files or []:
+        name = str(f.get("name") or "")
+        low = name.lower()
+        fmt = str(f.get("format") or "").lower()
+        if not low.endswith((".mp4", ".m4v", ".webm")):
+            continue
+        if any(x in low for x in ("thumb", "sample", "preview", "_512kb")):
+            continue
+        if low.endswith((".mp4", ".m4v")):
+            rank = 0 if any(x in fmt for x in ("h.264", "mpeg4", "mpeg-4", "mp4")) else 2
+        else:
+            rank = 1 if any(x in fmt for x in ("vp9", "webm", "vp8")) else 3
+        try:
+            size = int(f.get("size") or f.get("length") or 0)
+        except (TypeError, ValueError):
+            size = 0
+        candidates.append((rank, -size, name))
+    return min(candidates)[2] if candidates else None
+
+
+def archive_runtime_seconds(md):
+    """Lit une durée déclarée, sans jamais interpréter la taille en octets."""
+    raw = md.get("runtime")
+    if raw is None:
+        return None
+    try:
+        if isinstance(raw, (int, float)):
+            return float(raw)
+        parts = [float(x) for x in str(raw).strip().split(":")]
+        total = 0.0
+        for part in parts:
+            total = total * 60 + part
+        return total
+    except (TypeError, ValueError):
+        return None
+
+
 # ============================================================ FILMS (2 dépôts)
 def load_films():
     out = []
@@ -198,29 +262,26 @@ def archive_item(identifier):
     if not d or not d.get("metadata"):
         return None
     md = d.get("metadata", {})
-    vfile = None
-    best = 0
-    for f in d.get("files", []):
-        name = f.get("name", "")
-        if not name.lower().endswith((".mp4", ".m4v", ".webm")):
-            continue
-        # tout fichier vidéo mp4/webm est accepté (archive.org est jouable)
-        length = float(f.get("length") or 0)
-        if length > best and length <= 200:  # max ~3h20min, filtrer les malformés
-            best = length
-            vfile = name
+    license_value = archive_license(md)
+    if not license_value:
+        return None
+    vfile = archive_video_file(d.get("files", []))
     if not vfile:
+        return None
+    runtime = archive_runtime_seconds(md)
+    if runtime is not None and runtime < 45 * 60:
         return None
     return {
         "id": identifier,
         "title": md.get("title", identifier),
         "year": md.get("year"),
-        "duration": None,
+        "duration": round(runtime / 60) if runtime is not None else None,
         "description": clean_desc(md.get("description", "")),
         "poster": f"https://archive.org/services/img/{identifier}",
-        "url": f"https://archive.org/download/{identifier}/{vfile}",
+        "url": f"https://archive.org/download/{identifier}/{urllib.parse.quote(vfile)}",
         "playable": True,
-        "source": "Internet Archive (domaine public)",
+        "license": license_value,
+        "source": "Internet Archive (licence ouverte vérifiée)",
     }
 
 
