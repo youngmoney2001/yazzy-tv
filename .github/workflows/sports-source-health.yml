@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Tests du contrôleur
-        run: python -m unittest tests/test_sports_sources.py
+        run: python -m unittest discover -s tests -p 'test_sports_sources.py'
       - name: Vérifier les sites officiels et les flux autorisés configurés
         run: python check_sports_sources.py
       - name: Publier le rapport de disponibilité
