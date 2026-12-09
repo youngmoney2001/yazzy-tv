@@ -1,0 +1,40 @@
+name: Contrôler les sources football gratuites
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "20 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sports-source-health
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests du contrôleur
+        run: python -m unittest tests/test_sports_sources.py
+      - name: Vérifier les sites officiels et les flux autorisés configurés
+        run: python check_sports_sources.py
+      - name: Publier le rapport de disponibilité
+        run: |
+          git config user.name "Yazzy TV Bot"
+          git config user.email "bot@yazzy.tv"
+          git add sports_health.json
+          if git diff --cached --quiet; then
+            echo "Aucun changement"
+          else
+            git commit -m "Rapport de disponibilité des sources football"
+            git push
+          fi
