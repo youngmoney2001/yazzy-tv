@@ -590,7 +590,8 @@ def build_podcasts():
                 "poster": item.get("artworkUrl600") or item.get("artworkUrl100"),
                 "url": item["feedUrl"],
                 "playable": True,
-                "source": "Podcast (RSS gratuit)",
+                "rights": "Flux RSS public fourni par l'éditeur ; lecture en streaming uniquement, pas de réhébergement.",
+                "source": "Podcast (RSS public de l'éditeur)",
             })
     print(f"  Podcasts : {len(out)}")
     return out[:40]
