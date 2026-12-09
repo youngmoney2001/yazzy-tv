@@ -132,7 +132,8 @@ def main():
                 "poster": thumb_url(detail),
                 "url": file_url,
                 "playable": True,
-                "source": "PeerTube (dépôt libre)",
+                "license": {1: "CC BY", 2: "CC BY-SA", 3: "CC BY-ND", 7: "Domaine public"}[licence],
+                "source": "PeerTube (licence ouverte vérifiée)",
             })
             print(f"  ✓ {title[:50]}")
         time.sleep(0.6)
