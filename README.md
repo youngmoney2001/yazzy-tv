@@ -1,7 +1,7 @@
 # 📺 Yazzy TV — Portail TV gratuit
 
 Un portail web style « Netflix gratuit » qui réunit **9 500 chaînes de télévision publiques du
-monde entier** en direct dans le navigateur — dont **7 875 techniquement lisibles** (chiffre
+monde entier** en direct dans le navigateur — dont **7 911 techniquement lisibles** (chiffre
 mesuré, pas une promesse : le reste est géobloqué par son diffuseur ou publié sur un port que
 le proxy ne peut pas joindre). Aucune inscription, aucun abonnement. **Chaîne à la une**, **guide des programmes** et **mode TV plein écran** inclus.
 
@@ -341,11 +341,12 @@ le but du site).
 Workflow dédié `.github/workflows/geo-check.yml` (manuel, hebdomadaire, ou en
 poussant `.geo-run`) : il ne bloque jamais le rafraîchissement du catalogue.
 
-3. **Chiffres honnêtes sur ce qui est lisible.** Sur les 9 507 chaînes publiées :
-   **7 875 (82 %) sont techniquement lisibles** (https + port autorisé) — le
-   reste est bloqué d'office (http sur page sécurisée, port exotique). Parmi ces
-   7 875, **2 737 passent par un CDN/relais qui ne filtre pas par pays** ; les
-   **5 161 autres** dépendent du géoblocage de leur diffuseur. Le proxy ne peut
+3. **Chiffres honnêtes sur ce qui est lisible.** Sur les 9 533 chaînes publiées :
+   **7 911 (82 %) sont techniquement lisibles** (https + port autorisé) — le
+   reste est bloqué d'office (http sur page sécurisée, port exotique). Parmi
+   ces 7 911, **4 091 passent par un CDN ou un relais** (Wurl, Pluto, Samsung,
+   Amagi, Fastly…) qui ne filtre généralement pas par pays ; les **3 820 autres**
+   sont servies en direct et dépendent du géoblocage de leur diffuseur. Le proxy ne peut
    rien contre ce dernier point : **un catalogue de 9 500 chaînes n'est pas une
    promesse de 9 500 chaînes regardables.**
 4. **Bouton « Vérifier »** : teste les chaînes **depuis votre propre connexion**
@@ -367,6 +368,18 @@ poussant `.geo-run`) : il ne bloque jamais le rafraîchissement du catalogue.
 > Pour les autres chaînes (US, IN, RU…), seule une connexion sortant du pays
 > concerné fonctionnerait — c'est-à-dire un VPN installé **sur l'appareil**, pas
 > dans l'application.
+
+## 🧪 Tests
+
+```bash
+npm test          # 27 vérifications, aucune dépendance (Node 18+)
+```
+
+`tests/play-rank.test.mjs` extrait les fonctions directement depuis `index.html`
+(la page reste un fichier unique) et vérifie la règle « dire ce qui marche » :
+`strictPlayable`, `playRank` (9 cas), `playBadge`, `localStats`, et surtout que
+les chaînes écartées ne sont **jamais** supprimées de `state.channels` et que le
+rangement survit aux tris nom / pays / guide / aléatoire.
 
 ## 🔌 Le proxy est actif par défaut (rien à configurer)
 
