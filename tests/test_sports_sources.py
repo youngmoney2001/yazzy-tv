@@ -28,6 +28,22 @@ class SportsSourceChecks(unittest.TestCase):
         self.assertEqual(result["status"], "playable_candidate")
         self.assertEqual(result["format"], "hls")
 
+    def test_stream_probe_requires_allowlisted_initial_host(self):
+        result = checker.probe(
+            "https://unapproved.example/live.m3u8",
+            expect_stream=True,
+            allowed_hosts={"approved.example"},
+        )
+        self.assertEqual(result["status"], "blocked_by_policy")
+
+    def test_stream_redirect_rejects_unapproved_host(self):
+        handler = checker._AllowlistedRedirectHandler({"approved.example"})
+        request = checker.urllib.request.Request("https://approved.example/live.m3u8")
+        with self.assertRaises(checker.urllib.error.URLError):
+            handler.redirect_request(
+                request, None, 302, "Found", {}, "https://private.example/secret"
+            )
+
     def test_registry_has_no_unapproved_playback_urls(self):
         data = json.loads(checker.INPUT.read_text(encoding="utf-8"))
         for source in data.get("free", []):
