@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-10T14:33:54.342026+00:00",
+  "meaning": {
+    "reachable": "Le site officiel répond ; cela ne prouve pas qu'un direct est disponible.",
+    "playable_candidate": "Réponse compatible HLS/MP4 ; tester encore dans le lecteur et depuis le pays cible.",
+    "not_configured": "Aucune URL de flux autorisée n'a été configurée pour cette source.",
+    "blocked_by_policy": "Flux refusé : autorisation ou hôte/redirection non approuvé."
+  },
+  "sources": [
+    {
+      "id": "crtv-sport",
+      "name": "CRTV SPORT",
+      "site": {
+        "status": "reachable",
+        "http_status": 200,
+        "latency_ms": 1232
+      },
+      "playback": "not_configured",
+      "checked_at": "2026-12-10T14:33:51.687737+00:00"
+    },
+    {
+      "id": "fifa-plus",
+      "name": "FIFA+",
+      "site": {
+        "status": "unavailable",
+        "http_status": 403
+      },
+      "playback": "not_configured",
+      "checked_at": "2026-12-10T14:33:51.932754+00:00"
+    },
+    {
+      "id": "uefa-tv",
+      "name": "UEFA.tv",
+      "site": {
+        "status": "reachable",
+        "http_status": 200,
+        "latency_ms": 313
+      },
+      "playback": "not_configured",
+      "checked_at": "2026-12-10T14:33:52.246053+00:00"
+    },
+    {
+      "id": "sabc-plus",
+      "name": "SABC+",
+      "site": {
+        "status": "reachable",
+        "http_status": 200,
+        "latency_ms": 2096
+      },
+      "playback": "not_configured",
+      "checked_at": "2026-12-10T14:33:54.342006+00:00"
+    }
+  ]
+}
