@@ -56,7 +56,7 @@
       "year": null,
       "duration": 1710,
       "description": "Alban Vivert, géographe et cartographe, de formation - et surtout de passion -, a pédalé pendant 6 mois à travers les Andes colombiennes, équatoriennes et péruviennes, à la rencontre des membres locau",
-      "poster": "https://peertube.fr/lazy-static/thumbnails/4168a84d-9b91-45df-a269-e0a6e0ac6853.jpg",
+      "poster": "https://peertube.fr/lazy-static/thumbnails/63b92511-74c1-48e5-bf58-bb9f93d9df2f.jpg",
       "url": "https://peertube.openstreetmap.fr/static/web-videos/384d14d7-9d19-4d15-a958-74aae719b48f-720.mp4",
       "playable": true,
       "license": "CC BY-SA",
@@ -99,5 +99,5 @@
       "source": "PeerTube (licence ouverte vérifiée)"
     }
   ],
-  "updated": 1797274050
+  "updated": 1797848183
 }
