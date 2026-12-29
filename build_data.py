@@ -381,13 +381,21 @@ def main():
         x = unicodedata.normalize("NFKD", x or "").encode("ascii", "ignore").decode()
         return re.sub(r"[^a-z0-9]+", "", x.lower())
 
+    # `xtream.json` est produit localement par build_xtream.py (fournisseur
+    # déclaré, avec autorisation de diffusion) et n'est jamais versionné : il
+    # n'est fusionné que s'il existe sur cette machine.
     fast = []
-    for extra in ("fast.json", "providers.json"):
+    local_sources = []
+    for extra in ("fast.json", "providers.json", "xtream.json"):
         if not os.path.exists(extra):
             continue
         try:
             with open(extra, encoding="utf-8") as f:
-                fast += json.load(f).get("channels") or []
+                payload = json.load(f)
+            fast += payload.get("channels") or []
+            if extra == "xtream.json":
+                local_sources = [p.get("label") or p.get("key") or "?" for
+                                 p in (payload.get("providers") or [])]
         except Exception as e:
             print(f"  ⚠ {extra} illisible ({e}) : ignoré")
         urls_known = {u for c in out for u in c["streams"]}
@@ -449,12 +457,21 @@ def main():
         "countries": {k: countries.get(k, k) for k in sorted(used_countries)},
         "categories": {k: categories.get(k, k) for k in sorted(used_cats)},
     }
+    # Trace explicite : les flux d'un fournisseur local portent ses identifiants.
+    # Ce data.json-là reste sur la machine et ne doit pas être publié.
+    if local_sources:
+        data["local_sources"] = local_sources
+        data["contains_credentials"] = True
 
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
     with_logo = sum(1 for c in out if c["logo"])
     print(f"\n✅ {len(out)} chaînes avec flux vidéo ({with_logo} avec logo) → data.json")
+    if local_sources:
+        print(f"  ⚠ Source locale fusionnée ({', '.join(local_sources)}) : data.json contient "
+              f"des identifiants de connexion.\n    Ne le commitez pas et ne le déployez pas "
+              f"publiquement (le catalogue du dépôt reste celui des chaînes libres).")
 
     # ---- Guide des programmes + programmes chauds ----
     print("\nRécupération des guides TV (EPG) :")

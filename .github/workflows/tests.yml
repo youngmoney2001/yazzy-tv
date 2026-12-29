@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
       - name: Vérifier la syntaxe Python
-        run: python -m compileall -q build_content.py build_movies.py build_commons.py build_peertube.py geo_check.py
+        run: python -m compileall -q build_content.py build_movies.py build_commons.py build_peertube.py build_tmdb.py build_xtream.py geo_check.py
       - name: Tests licences et sélection vidéo
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Tests du lecteur

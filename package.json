@@ -5,8 +5,12 @@
   "main": "firebase-app-compat.js",
   "scripts": {
     "test": "node tests/play-rank.test.mjs",
+    "test:py": "python3 -m unittest discover -s tests -p \"test_*.py\"",
+    "test:all": "npm test && npm run test:py",
     "serve": "python3 -m http.server 8000 --bind 0.0.0.0",
-    "stats": "python3 stats.py"
+    "stats": "python3 stats.py",
+    "tmdb": "python3 build_tmdb.py",
+    "xtream": "python3 build_xtream.py"
   },
   "keywords": [],
   "author": "",

@@ -1107,6 +1107,8 @@
 <footer>
   <b>Yazzy TV</b> — Portail TV gratuit basé sur les données <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> (licence CC0).
   Plus de <b id="footCount"></b> chaînes mondiales en direct. Aucune inscription, aucun abonnement.
+  <br><span style="font-size:12px;opacity:.85">Métadonnées films &amp; séries : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a> —
+  ce produit utilise l'API TMDB, mais n'est ni approuvé ni certifié par TMDB.</span>
 </footer>
 
 <!-- ============ MODAL LECTEUR + GUIDE ============ -->
@@ -2629,6 +2631,9 @@ function libMeta(m) {
   if (m.year) parts.push(escapeHtml(m.year));
   if (m.duration) parts.push(m.duration + " min");
   if (m.episodes) parts.push(m.episodes + " ép.");
+  // Métadonnées TMDB (build_tmdb.py) : note et genres, seulement s'ils existent.
+  if (m.rating) parts.push("★ " + Number(m.rating).toFixed(1));
+  if (Array.isArray(m.genres) && m.genres.length) parts.push(escapeHtml(m.genres.slice(0, 2).join(" · ")));
   if (m.studio) parts.push(escapeHtml(m.studio));
   if (m.author) parts.push(escapeHtml(m.author));
   if (m.access) parts.push(escapeHtml(m.access));
@@ -2759,6 +2764,7 @@ function trendMeta(m, cat) {
   if (m.year) parts.push(escapeHtml(m.year));
   if (m.episodes) parts.push(m.episodes + " ép.");
   if (m.duration) parts.push(m.duration + " min");
+  if (m.rating) parts.push("★ " + Number(m.rating).toFixed(1));
   if (m.author) parts.push(escapeHtml(m.author));
   if (m.format) parts.push(escapeHtml(m.format));
   return parts.slice(0, 2).join(" · ");

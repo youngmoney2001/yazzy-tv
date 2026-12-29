@@ -19,3 +19,13 @@ __pycache__/
 .fast_cache/
 .tmp/
 .providers_cache/
+
+# Enrichissement TMDB : cache HTTP + identifiants locaux (jamais versionnés)
+.tmdb_cache/
+tmdb.local.json
+
+# Fournisseur Xtream / M3U : configuration et sortie contiennent des
+# identifiants de connexion → strictement locaux.
+iptv.local.json
+xtream.json
+.xtream_cache/

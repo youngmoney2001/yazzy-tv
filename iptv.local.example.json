@@ -1,0 +1,44 @@
+{
+  "_lisez_moi": [
+    "Copiez ce fichier en iptv.local.json (ignoré par Git) et remplissez-le.",
+    "Aucun identifiant ne doit être publié ni commité.",
+    "Le garde-fou de build_xtream.py exige une autorisation explicite :",
+    "un panneau IPTV payant qui rediffuse des chaînes sans contrat ne passe pas.",
+    "Doc : README.md → « Fournisseur Xtream / M3U (apportez votre source) »."
+  ],
+  "providers": [
+    {
+      "key": "exemple-xtream",
+      "label": "Mon fournisseur Xtream",
+      "kind": "xtream",
+      "host": "https://panel.exemple.tld:8080",
+      "username": "REMPLACER",
+      "password": "REMPLACER",
+      "country": "CM",
+      "live_ext": "m3u8",
+      "vod_ext": "mp4",
+      "authorization": {
+        "rights_holder": "Société titulaire des droits de diffusion",
+        "basis": "licensed-distribution",
+        "documented_at": "2026-12-29",
+        "evidence": "contrat n° 2026-001 (PDF fourni par l'ayant droit)"
+      }
+    },
+    {
+      "key": "exemple-m3u",
+      "label": "Ma playlist M3U",
+      "kind": "m3u",
+      "playlist_url": "https://exemple.tld/playlist.m3u",
+      "headers": {
+        "Referer": "https://exemple.tld/"
+      },
+      "country": "CM",
+      "authorization": {
+        "rights_holder": "Opérateur public / éditeur du service",
+        "basis": "free-public-operator",
+        "documented_at": "2026-12-29",
+        "evidence": "conditions de reprise publiées sur le site de l'éditeur"
+      }
+    }
+  ]
+}

@@ -121,6 +121,7 @@ python3 build_commons.py   # films/courts 100 % gratuits (commons.json, Wikimedi
 python3 build_content.py   # bibliothèque jouable : films, séries, podcasts, musique (content.json)
 python3 build_loc.py         # films domaine public Library of Congress (loc.json)
 python3 build_europeana.py   # vidéos européennes open (europeana.json, clé gratuite)
+python3 build_tmdb.py         # métadonnées TMDB : affiches, synopsis, genres, notes (clé gratuite)
 python3 clean_unplayable.py  # filet de sécurité : purge tout contenu sans flux de lecture
 ```
 
@@ -145,6 +146,86 @@ python3 clean_unplayable.py  # filet de sécurité : purge tout contenu sans flu
 > **Règle du projet** : rien n'est publié s'il ne peut pas être lu. Animés et mangas
 > ont été retirés : AniList/Jikan/Kitsu ne fournissent aucune URL de lecture, ces
 > onglets ne menaient qu'à des fiches mortes.
+
+## 🎬 Métadonnées TMDB (affiches, synopsis, genres, notes)
+
+[TMDB](https://www.themoviedb.org/) fournit **des métadonnées, jamais des flux** :
+`build_tmdb.py` complète les fiches déjà jouables de `movies.json` et
+`content.json` sans toucher aux URL de lecture ni aux licences.
+
+```bash
+export TMDB_API_KEY=xxxxxxxx            # clé v3 — https://www.themoviedb.org/settings/api
+# ou : export TMDB_READ_ACCESS_TOKEN=eyJ…   (jeton v4)
+python3 build_tmdb.py                   # movies.json + content.json
+python3 build_tmdb.py --only movies --dry-run
+python3 build_tmdb.py --refresh --limit 20 --report tmdb_report.json
+```
+
+Sans clé, le script s'arrête proprement et **n'écrit rien** (code retour 2).
+La clé peut aussi vivre dans `tmdb.local.json` (`{"api_key": "…"}`), fichier
+ignoré par Git.
+
+Ce qui est ajouté à chaque fiche appariée :
+
+| champ | contenu |
+| --- | --- |
+| `tmdb_id`, `tmdb_type`, `tmdb_url` | identité TMDB (film ou série) |
+| `tmdb_poster`, `tmdb_backdrop` | affiche `w500` et fond `w780` |
+| `tmdb_overview` | synopsis dans la langue demandée (`fr-FR` par défaut) |
+| `genres`, `rating`, `votes`, `runtime` | genres localisés, note (si ≥ 10 votes), durée |
+| `tmdb_match_score`, `tmdb_synced_at` | confiance de l'appariement, date de synchro |
+
+Garde-fous :
+
+- **appariement strict** — titre normalisé (accents, articles, année entre
+  parenthèses) + année à ±1 ; en dessous de 0,72 de score ou 0,85 de similarité,
+  on n'écrit **rien** plutôt que d'attribuer la mauvaise affiche ;
+- **rien n'est écrasé** : l'affiche et le synopsis d'origine sont conservés,
+  TMDB ne comble que les trous (`--overwrite-poster` pour forcer) ;
+- **cache disque** `.tmdb_cache/` (30 jours) et **resynchronisation à 150 jours**,
+  conformément à la limite de conservation de 6 mois imposée par TMDB ;
+- **débit limité** (10 req/s), reprise sur `429`/`5xx`, erreur 401 explicite ;
+- **attribution** enregistrée dans les JSON (`tmdb_attribution`) et affichée en
+  pied de page : « ce produit utilise l'API TMDB, mais n'est ni approuvé ni
+  certifié par TMDB ».
+
+Le rapport `--report` liste les titres **sans correspondance fiable** : c'est la
+liste à corriger à la main (titre exact, année), pas un echec silencieux.
+
+## 📡 Fournisseur Xtream / M3U — apportez votre source
+
+`build_xtream.py` importe un fournisseur déclaré **par vous** via l'API
+Xtream Codes (`player_api.php`) ou une playlist M3U : chaînes, catégories,
+logos et VOD, normalisés au schéma de `data.json` (noms lisibles, catégories
+du catalogue, doublons fusionnés, contenu adulte écarté).
+
+```bash
+cp iptv.local.example.json iptv.local.json    # fichier ignoré par Git
+# … renseignez host / username / password / authorization …
+python3 build_xtream.py --list                # valide la config, n'importe rien
+python3 build_xtream.py                       # direct + VOD → xtream.json
+python3 build_xtream.py --include-series --verify 20 --drop-dead
+```
+
+`python3 build_data.py` fusionne ensuite `xtream.json` **s'il existe en local**
+(les chaînes apparaissent comme les chaînes FAST).
+
+> ### ⚠️ Droits de diffusion : le garde-fou n'est pas décoratif
+>
+> Le projet ne publie que des flux libres et légaux. `build_xtream.py` refuse
+> donc tout fournisseur dont la déclaration `authorization` est absente ou
+> incomplète : **titulaire des droits**, **base légale** (`own-service`,
+> `licensed-distribution`, `public-domain`, `free-public-operator`) et **date**.
+> Un panneau IPTV payant grand public qui rediffuse des chaînes hertziennes ou
+> sportives sans contrat ne peut pas être validé — la déclaration est votre
+> responsabilité, et la publier exposerait le dépôt. Si vous êtes vous-même
+> l'éditeur du service, ou si vous détenez un contrat de redistribution, le même
+> script fonctionne sans modification.
+>
+> `xtream.json` et `data.json` généré avec une source locale contiennent vos
+> **identifiants dans les URL** : ils restent locaux (`contains_credentials:
+> true` est écrit explicitement). Ne les committez pas, ne les déployez pas :
+> `write_output()` refuse d'écrire dans un fichier non ignoré par Git.
 
 ## 🌐 Publier le portail gratuitement
 
@@ -381,9 +462,13 @@ poussant `.geo-run`) : il ne bloque jamais le rafraîchissement du catalogue.
 ## 🧪 Tests
 
 ```bash
-npm test          # 27 vérifications, aucune dépendance (Node 18+)
+npm test          # 27 vérifications du lecteur, aucune dépendance (Node 18+)
+npm run test:py   # 99 tests Python (licences, TMDB, import Xtream), hors réseau
 npm run stats     # chiffres mesurés sur data.json (chaînes, lisibles, CDN)
 ```
+
+Les tests TMDB et Xtream remplacent le client HTTP par un faux : **aucune requête
+réseau, aucun identifiant** n'est nécessaire pour les lancer.
 
 `tests/play-rank.test.mjs` extrait les fonctions directement depuis `index.html`
 (la page reste un fichier unique) et vérifie la règle « dire ce qui marche » :
