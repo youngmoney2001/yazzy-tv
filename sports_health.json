@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T22:36:18.685357+00:00",
+  "generated_at": "2026-12-29T07:17:45.930399+00:00",
   "meaning": {
     "reachable": "Le site officiel répond ; cela ne prouve pas qu'un direct est disponible.",
     "playable_candidate": "Réponse compatible HLS/MP4 ; tester encore dans le lecteur et depuis le pays cible.",
@@ -13,21 +13,20 @@
       "site": {
         "status": "reachable",
         "http_status": 200,
-        "latency_ms": 1806
+        "latency_ms": 1183
       },
       "playback": "not_configured",
-      "checked_at": "2026-12-28T22:36:15.678709+00:00"
+      "checked_at": "2026-12-29T07:17:44.491600+00:00"
     },
     {
       "id": "fifa-plus",
       "name": "FIFA+",
       "site": {
-        "status": "reachable",
-        "http_status": 200,
-        "latency_ms": 610
+        "status": "unavailable",
+        "http_status": 403
       },
       "playback": "not_configured",
-      "checked_at": "2026-12-28T22:36:16.289043+00:00"
+      "checked_at": "2026-12-29T07:17:44.709929+00:00"
     },
     {
       "id": "uefa-tv",
@@ -35,10 +34,10 @@
       "site": {
         "status": "reachable",
         "http_status": 200,
-        "latency_ms": 56
+        "latency_ms": 91
       },
       "playback": "not_configured",
-      "checked_at": "2026-12-28T22:36:16.345096+00:00"
+      "checked_at": "2026-12-29T07:17:44.800908+00:00"
     },
     {
       "id": "sabc-plus",
@@ -46,10 +45,10 @@
       "site": {
         "status": "reachable",
         "http_status": 200,
-        "latency_ms": 2340
+        "latency_ms": 1129
       },
       "playback": "not_configured",
-      "checked_at": "2026-12-28T22:36:18.685338+00:00"
+      "checked_at": "2026-12-29T07:17:45.930382+00:00"
     }
   ]
 }
